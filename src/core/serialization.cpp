@@ -1,4 +1,4 @@
-﻿#include <string>
+#include <string>
 #include <iostream>
 #include <functional>
 #include <vector>
@@ -29,17 +29,17 @@ namespace aris::core{
 	auto typename_c2xml(const aris::core::Type *c_type)->std::string{
 		return std::regex_replace(c_type->name().data(), std::regex("\\::"), ".");
 	}
-	
+
 	auto to_xml_ele(aris::core::Instance ins, tinyxml2::XMLElement *ele)->void{
 		// set text //
 		if (!ins.toString().empty()) ele->SetText(ins.toString().data());
-		
+
 		// set children or props //
 		if (ins.isArray()){
 			for (auto prop : ins.type()->properties()){
 				if (!prop->type()->isBasic())
 					THROW_FILE_LINE("failed to serilize");
-				
+
 				if (auto str = prop->toString(&ins); str != "")
 					ele->SetAttribute(prop->name().data(), str.c_str());
 			}
@@ -97,29 +97,36 @@ namespace aris::core{
 		// 获取全部props //
 		std::list<aris::core::Property*> props;
 		props.assign(ins.type()->properties().begin(), ins.type()->properties().end());
-		
-		// 根据名字设置所有的props //
-		for (auto iter = props.begin(); iter != props.end();) {
-			auto prop = *iter;
-			
-			// basic type //
-			if (prop->type()->isBasic()){
-				auto found = std::find_if(attrs.begin(), attrs.end(), [&prop](const auto attr)->bool {
-					return attr->Name() == prop->name();
-				});
 
-				// 如果无法找到对应的attr，什么也不做
-				if (found == attrs.end()) {
-					ARIS_LOG(SERIALIZATION_PROP_NOT_FOUND, ele->Name(), prop->name().data());
-					iter = props.erase(iter);
-					continue;
-				}
+	// 根据名字设置所有的props //
+	for (auto iter = props.begin(); iter != props.end();) {
+		// 安全检查迭代器
+		if (iter == props.end()) break;
 
-				prop->fromString(&ins, (*found)->Value());
-				attrs.erase(found);
+		auto prop = *iter;
+		if (!prop || !prop->type()) {
+			++iter;
+			continue;
+		}
+
+		// basic type //
+		if (prop->type()->isBasic()){
+			auto found = std::find_if(attrs.begin(), attrs.end(), [&prop](const auto attr)->bool {
+				return attr && attr->Name() == prop->name();
+			});
+
+			// 如果无法找到对应的attr，什么也不做
+			if (found == attrs.end()) {
+				ARIS_LOG(SERIALIZATION_PROP_NOT_FOUND, ele->Name(), prop->name().data());
 				iter = props.erase(iter);
 				continue;
 			}
+
+			prop->fromString(&ins, (*found)->Value());
+			attrs.erase(found);
+			iter = props.erase(iter);
+			continue;
+		}
 
 			// non-basic type //
 			auto found = std::find_if(child_eles.begin(), child_eles.end(), [&prop](const auto ele)->bool {
@@ -191,7 +198,7 @@ namespace aris::core{
 		if (ret != tinyxml2::XML_SUCCESS) {
 			THROW_FILE_LINE("load xml failed : " + std::to_string(ret) + "\n" + doc.ErrorStr());
 		}
-			
+
 
 		auto root_ele = doc.RootElement();
 
@@ -217,7 +224,7 @@ namespace aris::core{
 	template<class K, class V, class dummy_compare, class A>
 	using my_workaround_fifo_map = nlohmann::fifo_map<K, V, nlohmann::fifo_map_compare<K>, A>;
 	using my_json = nlohmann::basic_json<my_workaround_fifo_map>;
-	
+
 	auto typename_json2c(const std::string &key)->std::string{	return std::regex_replace(key, std::regex("\\."), "::");}
 	auto typename_c2json(const aris::core::Type *c_type)->std::string{	return std::regex_replace(c_type->name().data(), std::regex("\\::"), ".");}
 
@@ -241,7 +248,7 @@ namespace aris::core{
 		}
 		else{
 			my_json::iterator basic_insert_pos = js.end();
-			
+
 			for (auto &prop : ins.type()->properties()){
 				auto v = prop->get(&ins);
 
@@ -351,9 +358,9 @@ namespace aris::core{
 			for (auto it = js_array.begin(); it != js_array.end(); ++it) {
 
 				auto ele = it->begin();
-				
+
 				if (ele.key()[0] == '#' || ele.key()[0] == '@') continue;
-				
+
 				auto type = Type::getType(typename_json2c(ele.key()));
 				if (!type) THROW_FILE_LINE("unrecognized type in json : " + ele.key());
 

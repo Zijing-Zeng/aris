@@ -1,6 +1,6 @@
 ﻿# aris简介
 
-aris的简介请参考 
+aris的简介请参考
 
 ## 功能简介
 aris主要包含两个功能：
@@ -19,9 +19,34 @@ aris主要包含两个功能：
 aris使用Cmake作为构建工具，可以跨平台使用。源码完全基于标准C++ 17编写，并在以下编译器下进行过测试：
 - Visual Studio 2017
 - gcc&g++ 8.0及以上
+- Apple Clang (Xcode)
 
 ### Windows
 在Windows下master时钟不实时，同时无法使用EtherCat模块。Windows平台推荐使用cmake-gui等CMake工具来构建。
+
+### macOS
+在macOS下master时钟不实时，同时无法使用EtherCat模块（仅支持仿真模式）。macOS平台需要用户预装cmake和Xcode命令行工具。
+假设当前目录在aris的源码目录下，以下为安装过程：
+~~~~~~~~~~~~~~~~~
+# 安装Xcode命令行工具（如果尚未安装）
+xcode-select --install
+
+# 安装CMake（使用Homebrew）
+brew install cmake
+
+# 编译和安装aris
+mkdir build
+cd build
+cmake ..
+make -j4
+sudo make install
+~~~~~~~~~~~~~~~~~
+
+**注意事项：**
+- macOS版本仅支持非实时模式（RT_TIMER=NON）
+- 仅支持EtherCat仿真模式（ETHERCAT=SIMULATION）
+- 这些选项会自动配置，无需手动指定
+- 安装路径为 `/usr/local/aris/aris-版本号`
 
 ### 普通Linux
 在普通Linux下master时钟不实时也无法使用EtherCat模块。普通Linux平台需要用户预装cmake软件。
@@ -30,7 +55,8 @@ aris使用Cmake作为构建工具，可以跨平台使用。源码完全基于�
 mkdir build
 cd build
 cmake .. -DCMAKE_CXX_COMPILER=g++ -DCMAKE_C_COMPILER=gcc
-make install -j4
+make -j4
+sudo make install
 ~~~~~~~~~~~~~~~~~
 
 以下指令为使用clang和clang++的安装过程
@@ -38,15 +64,19 @@ make install -j4
 mkdir build
 cd build
 cmake .. -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_COMPILER=clang
-make install -j4
+make -j4
+sudo make install
 ~~~~~~~~~~~~~~~~~
 
 ### 实时Linux
-在实时Linux下，aris可以xenomai内核以及etherlab，这需要在编译时额外使用以下选项：
+在实时Linux下，aris可以使用xenomai内核以及etherlab，这需要在编译时额外使用以下选项：
 ~~~~~~~~~~~~~~~~~
 mkdir build
 cd build
 cmake .. -DRT_TIMER=XENOMAI3 -DETHERCAT=ETHERLAB
-make install
+make -j4
+sudo make install
 ~~~~~~~~~~~~~~~~~
+
+**注意：** 实时Linux功能不支持Windows和macOS平台。
 

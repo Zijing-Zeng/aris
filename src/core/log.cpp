@@ -1,4 +1,4 @@
-﻿#include <cstring>
+#include <cstring>
 #include <fstream>
 #include <ctime>
 #include <mutex>
@@ -15,6 +15,12 @@
 #include <sys/stat.h>//for mkdir()
 #include <dirent.h>
 #include <sys/types.h>
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+extern "C" {
+int _NSGetExecutablePath(char* buf, uint32_t* bufsize);
+}
+#endif
 #endif
 
 #ifdef WIN32
@@ -30,7 +36,7 @@
 namespace aris::core{
 	// 语言 //
 	int global_lang_id = 0;
-	auto setLanguage(int language_id_)->void { 
+	auto setLanguage(int language_id_)->void {
 #ifdef WIN32
 		// Set console code page to UTF-8 so console known how to interpret string data
 		SetConsoleOutputCP(CP_UTF8);
@@ -170,7 +176,7 @@ namespace aris::core{
 			LOG_LINE_WIDTH = 5,
 			LOG_SPACE_WIDTH = LOG_TYPE_WIDTH + 1 + LOG_TIME_WIDTH + 1 + LOG_FILE_WIDTH + 1 + LOG_LINE_WIDTH + 1,
 		};
-		
+
 		const char *lvl_str[] {"DEBUG", "INFO", "WARNING", "ERROR", "FATAL"};
 
 		std::stringstream ss;
@@ -190,14 +196,14 @@ namespace aris::core{
 				ss << "\n"
 					<< std::setw(LOG_SPACE_WIDTH) << "|"
 					<< print;
-					
+
 			}
 
 
 			is_first_time = false;
 			data = data.substr(print.size() == data.size() ? data.size() : print.size() + 1);
 		}
-		
+
 		//std::cout << ss.str() << std::endl;
 		aris::core::defaultLogStream()
 			<< ss.str()
@@ -230,9 +236,18 @@ namespace aris::core{
 		int count = 0;
 		int nIndex = 0;
 		char path[TASK_NAME_LEN] = { 0 };
-		char cParam[100] = { 0 };
 		char *proName = path;
 
+#ifdef __APPLE__
+		// macOS specific: use _NSGetExecutablePath
+		uint32_t size = TASK_NAME_LEN;
+		if (_NSGetExecutablePath(path, &size) != 0) {
+			THROW_FILE_LINE("Failed to get executable path on macOS.\n");
+		}
+		count = strlen(path);
+#else
+		// Linux: use /proc filesystem
+		char cParam[100] = { 0 };
 		pid_t pId = getpid();
 		std::snprintf(cParam, sizeof(cParam), "/proc/%d/exe", pId);
 		count = readlink(cParam, path, TASK_NAME_LEN);
@@ -241,7 +256,9 @@ namespace aris::core{
 		{
 			THROW_FILE_LINE("Current System Not Surport Proc.\n");
 		}
-		else
+#endif
+
+		if (count > 0 && count < TASK_NAME_LEN)
 		{
 			nIndex = count - 1;
 
@@ -267,7 +284,7 @@ namespace aris::core{
 
 		char* p = strrchr(path, '\\');
 
-		
+
 
 		if (p == nullptr)
 			THROW_FILE_LINE("windows can't identify the program name");
@@ -279,9 +296,18 @@ namespace aris::core{
 		int count = 0;
 		int nIndex = 0;
 		char path[TASK_NAME_LEN] = { 0 };
-		char cParam[100] = { 0 };
 		char* proName = path;
 
+#ifdef __APPLE__
+		// macOS specific: use _NSGetExecutablePath
+		uint32_t size = TASK_NAME_LEN;
+		if (_NSGetExecutablePath(path, &size) != 0) {
+			THROW_FILE_LINE("Failed to get executable path on macOS.\n");
+		}
+		count = strlen(path);
+#else
+		// Linux: use /proc filesystem
+		char cParam[100] = { 0 };
 		pid_t pId = getpid();
 		std::snprintf(cParam, sizeof(cParam), "/proc/%d/exe", pId);
 		count = readlink(cParam, path, TASK_NAME_LEN);
@@ -290,7 +316,9 @@ namespace aris::core{
 		{
 			THROW_FILE_LINE("Current System Not Surport Proc.\n");
 		}
-		else
+#endif
+
+		if (count > 0 && count < TASK_NAME_LEN)
 		{
 			nIndex = count - 1;
 

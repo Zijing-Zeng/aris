@@ -13,8 +13,13 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 if(UNIX)
-	set(CMAKE_INSTALL_PREFIX "/usr/aris/aris-${CMAKE_PROJECT_VERSION}")
-	add_custom_target(uninstall rm -r /usr/aris)
+	if(APPLE)
+		set(CMAKE_INSTALL_PREFIX "/usr/local/aris/aris-${CMAKE_PROJECT_VERSION}")
+		add_custom_target(uninstall rm -r /usr/local/aris)
+	else()
+		set(CMAKE_INSTALL_PREFIX "/usr/aris/aris-${CMAKE_PROJECT_VERSION}")
+		add_custom_target(uninstall rm -r /usr/aris)
+	endif()
 endif(UNIX)
 if(WIN32)
 	set(CMAKE_INSTALL_PREFIX "C:/aris/aris-${CMAKE_PROJECT_VERSION}")
@@ -27,7 +32,9 @@ if(WIN32)
 endif(WIN32)
 if(UNIX)
 	add_definitions(-DUNIX)
-	add_definitions(-fPIC)
+	if(NOT APPLE)
+		add_definitions(-fPIC)
+	endif()
 endif(UNIX)
 add_definitions(-DARIS_INSTALL_PATH="${CMAKE_INSTALL_PREFIX}")
 
@@ -48,19 +55,26 @@ endif()
 # rt timer #
 set(RT_TIMER "NON" CACHE STRING "")
 if(UNIX)
-	set_property(CACHE RT_TIMER PROPERTY STRINGS "NON" "RT_PREEMT" "XENOMAI3")
-	
-	if("${RT_TIMER}" STREQUAL "NON")
+	if(APPLE)
+		# macOS only supports non-realtime mode
+		set_property(CACHE RT_TIMER PROPERTY STRINGS "NON")
+		set(RT_TIMER "NON" CACHE STRING "" FORCE)
 		add_definitions(-DARIS_USE_RT_NON)
-	elseif("${RT_TIMER}" STREQUAL "RT_PREEMT")
-		add_definitions(-DARIS_USE_RT_PREEMT)
-	elseif("${RT_TIMER}" STREQUAL "XENOMAI3")
-		add_definitions(-DARIS_USE_XENOMAI3)
-		set(XENOMAI_ROOT_DIR "/usr/xenomai")
-		find_package(Xenomai REQUIRED QUIET)
-		set(RELY_INCL_DIR ${XENOMAI_INCLUDE_DIRS} ${RELY_INCL_DIR})
-		set(RELY_LINK_DIR "/usr/xenomai/lib" ${RELY_LINK_DIR})
-		set(RELY_LINK_LIB ${XENOMAI_LIBRARIES} ${RELY_LINK_LIB})
+	else()
+		set_property(CACHE RT_TIMER PROPERTY STRINGS "NON" "RT_PREEMT" "XENOMAI3")
+
+		if("${RT_TIMER}" STREQUAL "NON")
+			add_definitions(-DARIS_USE_RT_NON)
+		elseif("${RT_TIMER}" STREQUAL "RT_PREEMT")
+			add_definitions(-DARIS_USE_RT_PREEMT)
+		elseif("${RT_TIMER}" STREQUAL "XENOMAI3")
+			add_definitions(-DARIS_USE_XENOMAI3)
+			set(XENOMAI_ROOT_DIR "/usr/xenomai")
+			find_package(Xenomai REQUIRED QUIET)
+			set(RELY_INCL_DIR ${XENOMAI_INCLUDE_DIRS} ${RELY_INCL_DIR})
+			set(RELY_LINK_DIR "/usr/xenomai/lib" ${RELY_LINK_DIR})
+			set(RELY_LINK_LIB ${XENOMAI_LIBRARIES} ${RELY_LINK_LIB})
+		endif()
 	endif()
 elseif(WIN32)
 	set_property(CACHE RT_TIMER PROPERTY STRINGS "NON")
@@ -73,18 +87,25 @@ message("RT_TIMER : ${RT_TIMER}")
 # ethercat #
 set(ETHERCAT "SIMULATION" CACHE STRING "")
 if(UNIX)
-	set_property(CACHE ETHERCAT PROPERTY STRINGS "SIMULATION" "ETHERLAB")
-	
-	if("${ETHERCAT}" STREQUAL "SIMULATION")
+	if(APPLE)
+		# macOS only supports simulation mode
+		set_property(CACHE ETHERCAT PROPERTY STRINGS "SIMULATION")
+		set(ETHERCAT "SIMULATION" CACHE STRING "" FORCE)
 		add_definitions(-DARIS_USE_ETHERCAT_SIMULATION)
-	elseif("${ETHERCAT}" STREQUAL "ETHERLAB")
-		add_definitions(-DARIS_USE_ETHERLAB)
-		set(RELY_INCL_DIR "/opt/etherlab/include" ${RELY_INCL_DIR})
-		set(RELY_LINK_DIR "/opt/etherlab/lib" ${RELY_LINK_DIR})
-		if("${RT_TIMER}" STREQUAL "XENOMAI3")
-			set(RELY_LINK_LIB ethercat_rtdm ${RELY_LINK_LIB})
-		else()
-			set(RELY_LINK_LIB ethercat ${RELY_LINK_LIB})
+	else()
+		set_property(CACHE ETHERCAT PROPERTY STRINGS "SIMULATION" "ETHERLAB")
+
+		if("${ETHERCAT}" STREQUAL "SIMULATION")
+			add_definitions(-DARIS_USE_ETHERCAT_SIMULATION)
+		elseif("${ETHERCAT}" STREQUAL "ETHERLAB")
+			add_definitions(-DARIS_USE_ETHERLAB)
+			set(RELY_INCL_DIR "/opt/etherlab/include" ${RELY_INCL_DIR})
+			set(RELY_LINK_DIR "/opt/etherlab/lib" ${RELY_LINK_DIR})
+			if("${RT_TIMER}" STREQUAL "XENOMAI3")
+				set(RELY_LINK_LIB ethercat_rtdm ${RELY_LINK_LIB})
+			else()
+				set(RELY_LINK_LIB ethercat ${RELY_LINK_LIB})
+			endif()
 		endif()
 	endif()
 elseif(WIN32)
@@ -98,14 +119,14 @@ message("ETHERCAT : ${ETHERCAT}")
 link_directories(${RELY_LINK_DIR})
 
 ## build targets ##
-include (GenerateExportHeader) 
+include (GenerateExportHeader)
 foreach(target robot server plan dynamic control sensor core ext)
 	file(GLOB HEADERS include/aris/${target}/*.hpp include/aris/${target}/*.h include/aris/${target}/*.hh)
 	file(GLOB SOURCES src/${target}/*.cpp src/${target}/*.c src/${target}/*.hpp src/${target}/*.cc  src/${target}/*.hh src/${target}/*.h ${HEADERS})
 	add_library(aris_${target} OBJECT ${HEADERS} ${SOURCES})
 	target_compile_definitions(aris_${target} PRIVATE aris_lib_EXPORTS)
 	target_include_directories(aris_${target}
-		PUBLIC 
+		PUBLIC
 			$<INSTALL_INTERFACE:include>
 			$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
 		PRIVATE
@@ -113,13 +134,13 @@ foreach(target robot server plan dynamic control sensor core ext)
 			${PROJECT_BINARY_DIR}
 			${RELY_INCL_DIR}
 	)
-	
+
 	set_target_properties(aris_${target} PROPERTIES PUBLIC_HEADER "${HEADERS}")
 	#set(aris_LIBRARIES ${aris_LIBRARIES} optimized aris::aris_${target} debug aris::debug::aris_${target})
 	#set(ARIS_LINK_LIB ${ARIS_LINK_LIB} aris_${target})
 	set(ARIS_OBJECTS ${ARIS_OBJECTS} $<TARGET_OBJECTS:aris_${target}>)
 	set(ARIS_HEADERS ${ARIS_HEADERS} include/aris/${target})
-	
+
 	install(FILES ${HEADERS} DESTINATION include/aris/${target})
 	#install(TARGETS aris_${target} EXPORT aris-targets-debug PUBLIC_HEADER DESTINATION "include/aris/${target}")
 	#install(TARGETS aris_${target} EXPORT aris-targets-release PUBLIC_HEADER DESTINATION "include/aris/${target}")
@@ -132,7 +153,7 @@ add_library(aris_lib SHARED ${ARIS_OBJECTS})
 generate_export_header(aris_lib EXPORT_MACRO_NAME ARIS_API)
 target_link_libraries(aris_lib PUBLIC ${RELY_LINK_LIB})
 target_include_directories(aris_lib
-	PUBLIC 
+	PUBLIC
 		$<INSTALL_INTERFACE:include>
 		$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
 		$<BUILD_INTERFACE:${PROJECT_BINARY_DIR}>
@@ -173,7 +194,7 @@ if(UNIX)
 	endif()
 	set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 elseif(WIN32)
-	
+
 endif()
 
 ################################### build tests for aris ####################################
@@ -197,7 +218,7 @@ endif(BUILD_TESTS)
 option(BUILD_DEMOS "build aris demos" OFF)
 if(BUILD_DEMOS)
 	set(ARIS_DEMOS 	demo_core_socket rbt demo_object demo_command_parser_xml demo_command_parser_cpp demo_expression_calculator
-					demo_model_delta demo_model_scara demo_model_seven_axis demo_model_multi demo_stewart demo_hulk demo_ur 
+					demo_model_delta demo_model_scara demo_model_seven_axis demo_model_multi demo_stewart demo_hulk demo_ur
 					demo_server demo_server_scara demo_server_puma demo_rokae_server demo_reflection)
 	foreach(aris_demo ${ARIS_DEMOS})
 		file(GLOB SOURCES demo/${aris_demo}/*.h demo/${aris_demo}/*.cpp)
@@ -257,7 +278,7 @@ if(BUILD_DOCS)
 		set(DOXYGEN_DOXYFILE_ENCODING "UTF-8")
 
 		doxygen_add_docs(
-			doxygen 
+			doxygen
 		    ${PROJECT_SOURCE_DIR}/demo ${PROJECT_SOURCE_DIR}/include
 			ALL
 			COMMENT "Generate man pages")
