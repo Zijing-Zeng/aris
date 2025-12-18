@@ -49,6 +49,7 @@ install_manifest.txt
 .vscode/
 build/
 /CppProperties.json
+.cache/
 
 # for macos
 .DS_Store

@@ -4,6 +4,7 @@ project(aris VERSION 2.3.13.250402 DESCRIPTION "fix bug of seven_axis_2")
 
 # version
 configure_file(${PROJECT_SOURCE_DIR}/config/aris_version.h.in aris_version.h)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 ## set cpp configurations ##
 set(EXECUTABLE_OUTPUT_PATH bin)
