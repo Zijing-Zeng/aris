@@ -474,14 +474,98 @@ namespace aris::dynamic{
 		auto subModels()->aris::core::PointerArray<ModelBase>&;
 		auto subModels()const->const aris::core::PointerArray<ModelBase>& { return const_cast<std::decay_t<decltype(*this)> *>(this)->subModels(); }
 
+		// sub kin & dyn //
+		auto virtual subInverseKinematics(Size sub_id_num, const Size* sub_id)noexcept->int {
+			for (Size i = 0; i < sub_id_num; ++i) {
+				if (auto ret = subModels()[sub_id[i]].inverseKinematics())
+					return ret;
+			}
+			return 0;
+		}
+		auto virtual subForwardKinematics(Size sub_id_num, const Size* sub_id)noexcept->int {
+			for (Size i = 0; i < sub_id_num; ++i) {
+				if (auto ret = subModels()[sub_id[i]].forwardKinematics())
+					return ret;
+			}
+			return 0;
+		}
+		auto virtual subInverseKinematicsVel(Size sub_id_num, const Size* sub_id)noexcept->int {
+			for (Size i = 0; i < sub_id_num; ++i) {
+				if (auto ret = subModels()[sub_id[i]].inverseKinematicsVel())
+					return ret;
+			}
+			return 0;
+		}
+		auto virtual subForwardKinematicsVel(Size sub_id_num, const Size* sub_id)noexcept->int {
+			for (Size i = 0; i < sub_id_num; ++i) {
+				if (auto ret = subModels()[sub_id[i]].forwardKinematicsVel())
+					return ret;
+			}
+			return 0;
+		}
+		auto virtual subInverseDynamics(Size sub_id_num, const Size* sub_id)noexcept->int {
+			for (Size i = 0; i < sub_id_num; ++i) {
+				if (auto ret = subModels()[sub_id[i]].inverseDynamics())
+					return ret;
+			}
+			return 0;
+		}
+		auto virtual subForwardDynamics(Size sub_id_num, const Size* sub_id)noexcept->int {
+			for (Size i = 0; i < sub_id_num; ++i) {
+				if (auto ret = subModels()[sub_id[i]].forwardDynamics())
+					return ret;
+			}
+			return 0;
+		}
+
+		auto virtual subEeSize(Size sub_id_num, const Size* sub_id)const noexcept->Size;
+
+		// sub input //
+		auto virtual subInputPosSize(Size sub_id_num, const Size* sub_id)const noexcept->Size;
+		auto virtual getSubInputPos(Size sub_id_num, const Size* sub_id, double* mp)const noexcept->void;
+		auto virtual setSubInputPos(Size sub_id_num, const Size* sub_id, const double* mp)noexcept->void;
+
+		auto virtual subInputVelSize(Size sub_id_num, const Size* sub_id)const noexcept->Size;
+		auto virtual getSubInputVel(Size sub_id_num, const Size* sub_id, double* mv)const noexcept->void;
+		auto virtual setSubInputVel(Size sub_id_num, const Size* sub_id, const double* mv)noexcept->void;
+
+		auto virtual subInputAccSize(Size sub_id_num, const Size* sub_id)const noexcept->Size;
+		auto virtual getSubInputAcc(Size sub_id_num, const Size* sub_id, double* ma)const noexcept->void;
+		auto virtual setSubInputAcc(Size sub_id_num, const Size* sub_id, const double* ma)noexcept->void;
+
+		auto virtual subInputFceSize(Size sub_id_num, const Size* sub_id)const noexcept->Size;
+		auto virtual getSubInputFce(Size sub_id_num, const Size* sub_id, double* mf)const noexcept->void;
+		auto virtual setSubInputFce(Size sub_id_num, const Size* sub_id, const double* mf)noexcept->void;
+
+		// sub output //
+		auto virtual subOutputPosSize(Size sub_id_num, const Size* sub_id)const noexcept->Size;
+		auto virtual getSubOutputPos(Size sub_id_num, const Size* sub_id, double* mp)const noexcept->void;
+		auto virtual setSubOutputPos(Size sub_id_num, const Size* sub_id, const double* mp)noexcept->void;
+
+		auto virtual subOutputVelSize(Size sub_id_num, const Size* sub_id)const noexcept->Size;
+		auto virtual getSubOutputVel(Size sub_id_num, const Size* sub_id, double* mv)const noexcept->void;
+		auto virtual setSubOutputVel(Size sub_id_num, const Size* sub_id, const double* mv)noexcept->void;
+
+		auto virtual subOutputAccSize(Size sub_id_num, const Size* sub_id)const noexcept->Size;
+		auto virtual getSubOutputAcc(Size sub_id_num, const Size* sub_id, double* ma)const noexcept->void;
+		auto virtual setSubOutputAcc(Size sub_id_num, const Size* sub_id, const double* ma)noexcept->void;
+
+		auto virtual subOutputFceSize(Size sub_id_num, const Size* sub_id)const noexcept->Size;
+		auto virtual getSubOutputFce(Size sub_id_num, const Size* sub_id, double* mf)const noexcept->void;
+		auto virtual setSubOutputFce(Size sub_id_num, const Size* sub_id, const double* mf)noexcept->void;
+
 		// 方便函数 //
 		auto updP()->void {
-			for(auto &m:subModels())
+			for (auto& m : subModels()) {
 				if (auto model = dynamic_cast<aris::dynamic::Model*>(&m)) {
 					for (auto& ee : model->generalMotionPool()) {
 						ee.updP();
 					}
+				} 
+				else if (auto model = dynamic_cast<aris::dynamic::MultiModel*>(&m)) {
+					model->updP();
 				}
+			}
 		}
 
 		auto tools()->std::vector<aris::dynamic::Marker*>&;
@@ -493,20 +577,23 @@ namespace aris::dynamic{
 		auto findMarker(std::string_view name)->aris::dynamic::Marker*;
 		auto findVariable(std::string_view name)->aris::dynamic::Variable*;
 
+		// to be removed
+		auto getEeTypes() -> std::vector<EEType>;
+
+
 		// 获取对应子模型中的末端数量，使用【vector 或 原始内存】来表达
-		auto getEeNumOfSubModels(const std::vector<Size>& submodel_ids)->std::vector<Size>;
-		auto getEeNumOfSubModels(Size submodel_num, const Size* submodel_ids, Size* ee_num_out) -> void;
+		auto getSubEeSize(const std::vector<Size>& submodel_ids)->std::vector<Size>;
+		auto getSubEeSize(Size submodel_num, const Size* submodel_ids, Size* ee_num_out) -> void;
 
-		// 获取【某些 or 全部】子模型中的末端种类，使用【vector 或 原始内存】来表达
-		auto getEeTypes(const std::vector<Size>& submodel_ids)->std::vector<EEType>;
-		auto getEeTypes()->std::vector<EEType>;
-		auto getEeTypes(Size submodel_num, const Size *submodel_ids, EEType*ee_types_out) -> void;
-		auto getEeTypes(EEType*) -> void;
+		// 获取【某些】子模型中的末端种类，使用【vector 或 原始内存】来表达
+		auto getSubEeTypes(const std::vector<Size>& submodel_ids)->std::vector<EEType>;
+		auto getSubEeTypes(Size submodel_num, const Size *submodel_ids, EEType*ee_types_out) -> void;
 
-		// 获取【某些 or 全部】子模型中的末端地址，使用【vector 或 原始内存】来表达
-		auto getEes(const std::vector<Size>& submodel_ids)->std::vector<MotionBase*>;
+		// 获取【某些】子模型中的末端地址，使用【vector 或 原始内存】来表达
+		auto getSubEes(const std::vector<Size>& submodel_ids)->std::vector<MotionBase*>;
+		auto getSubEes(Size submodel_num, const Size* submodel_ids, MotionBase** ees_out) -> void;
+		
 		auto getEes()->std::vector<MotionBase*>;
-		auto getEes(Size submodel_num, const Size* submodel_ids, MotionBase** ees_out) -> void;
 		auto getEes(MotionBase**) -> void;
 
 		// 获取对应子模型中的电机数量
