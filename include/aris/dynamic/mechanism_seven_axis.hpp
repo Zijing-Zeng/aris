@@ -35,7 +35,7 @@ namespace aris::dynamic{
 	class ARIS_API ArmAngleMotion final :public MotionBase{
 	public:
 		static auto Dim()->Size { return 1; }
-		auto virtual eeType()const->EEType override { return EEType::A; }
+		auto virtual posType()const->PosType override { return PosType::A; }
 		auto virtual dim() const noexcept ->Size override { return Dim(); }
 		auto virtual locCmI() const noexcept->const double* override;
 		auto virtual cptPFromPm(const double* mak_i2j, double* p)const noexcept->void override;
@@ -58,7 +58,7 @@ namespace aris::dynamic{
 		auto virtual setPmEE(const double *ee_pm, const double *ext_axes)->void{
 			dynamic_cast<GeneralMotion&>(model()->generalMotionPool()[0]).setMpm(ee_pm);
 			if (ext_axes){
-				for (int i = 6; i < model()->motionPool().size(); ++i){
+				for (int i = 6; i < static_cast<int>(model()->motionPool().size()); ++i){
 					model()->motionPool()[i].setMp(ext_axes[i - 6]);
 				}
 			}

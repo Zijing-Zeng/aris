@@ -7,7 +7,7 @@
 struct MoveLParam{
 	// 根据前端得到的参数，以下vec的size应该一样
 	std::vector<aris::dynamic::MotionBase*> ees;
-	std::vector<aris::dynamic::EEType> ee_types;
+	std::vector<aris::dynamic::PosType> ee_types;
 	std::vector<aris::dynamic::Marker*> ee_tools;
 	std::vector<aris::dynamic::Marker*> ee_wobjs;
 	std::vector<aris::dynamic::ModelBase*> submodels;
@@ -36,16 +36,14 @@ public:
 	MoveL(const MoveL& other);
 };
 
-auto getSubmodels()->std::vector<aris::Size>;
-
 auto MoveL::prepareNrt()->void{
 	
 	MoveLParam param;
 
 	auto model = dynamic_cast<aris::dynamic::MultiModel*>(modelBase());
 	// 根据解析获得以下参数：
-	param.ees = model->getEes();
-	param.ee_types = model->getEeTypes();
+	//param.ees = model->getEes();
+	//param.ee_types = model->getEeTypes();
 	param.sub_ee_num = { 1,1 };// 子模型里末端的个数，其实就是 submodel().generalMotionPool().size()
 	param.submodels = { &model->subModels()[0], &model->subModels()[1] };
 	param.ee_tools = { nullptr, model->tools()[0] }; // 外部轴没有tool，所以是nullptr
@@ -53,17 +51,14 @@ auto MoveL::prepareNrt()->void{
 	param.vels = { 0.1, 0.5 * aris::PI, 0.3 }; // 外部轴速度只有一个，机器人有角速度和线速度，两维
 	param.accs = { 0.1, 0.8 * aris::PI, 0.6 }; // 同上
 
+	//auto motion_ids = model->getMotionIds({2,0});
+	
+	//auto ees = model->getSubOutputMotions({2,0});
 
 
-	/// <summary>
-	/// /////////////////////////////////////////////////////////////////////////
-	/// </summary>
-	/// <returns></returns>
-
-	auto motion_ids = model->getMotionIds({2,0});
-	auto ees = model->getEes({2,0});
-	auto ee_types = model->getEeTypes({ 2,0 });
-	auto ee_nums = model->getEeNumOfSubModels({ 2,0 });
+	//std::vector<aris::dynamic::PosType> ee_types(model->subOutputSize(2,));
+	//auto ee_types = model->getSubOutputPosTypes({ 2,0 });
+	//auto ee_nums = model->getSubEeSize({ 2,0 });
 
 	double input_pos[7];
 	aris::Size pos_id = 0;
@@ -82,7 +77,7 @@ auto MoveL::prepareNrt()->void{
 
 		// 对子模型做规划
 		for (int j = 0; j < param.sub_ee_num[i]; ++j) {
-			if (sub_ee_types[j] == aris::dynamic::EEType::A || sub_ee_types[j] == aris::dynamic::EEType::X) {
+			if (sub_ee_types[j] == aris::dynamic::PosType::A || sub_ee_types[j] == aris::dynamic::PosType::X) {
 				// 起始位置
 				param.begin_output_pos.push_back(0.1);
 
@@ -104,8 +99,8 @@ auto MoveL::prepareNrt()->void{
 				// 对单轴做规划，得到period，例如调用sCurve函数
 				ee_periods.push_back(5.0124);
 			}
-			else if (sub_ee_types[j] == aris::dynamic::EEType::PE123
-				|| sub_ee_types[j] == aris::dynamic::EEType::PE321) {// 还可以有更多条件
+			else if (sub_ee_types[j] == aris::dynamic::PosType::PE123
+				|| sub_ee_types[j] == aris::dynamic::PosType::PE321) {// 还可以有更多条件
 
 				// 起始位置
 				double begin_pe[6]{ 0,1,2,3,4,5 };
@@ -166,7 +161,7 @@ auto MoveL::executeRT()->int{
 			auto sub_acc = param.accs.data() + acc_idx;
 			auto time_ratio = param.time_ratio[i]; // 时间缩放比例
 
-			if (sub_ee_types[j] == aris::dynamic::EEType::A || sub_ee_types[j] == aris::dynamic::EEType::X) {
+			if (sub_ee_types[j] == aris::dynamic::PosType::A || sub_ee_types[j] == aris::dynamic::PosType::X) {
 				// 处理id
 				pos_idx++;
 				vel_idx++;
@@ -191,8 +186,8 @@ auto MoveL::executeRT()->int{
 					param.submodels[i]->inverseKinematics();
 				}
 			}
-			else if (sub_ee_types[j] == aris::dynamic::EEType::PE123
-				|| sub_ee_types[j] == aris::dynamic::EEType::PE321) {// 还可以有更多条件
+			else if (sub_ee_types[j] == aris::dynamic::PosType::PE123
+				|| sub_ee_types[j] == aris::dynamic::PosType::PE321) {// 还可以有更多条件
 
 				// 处理id
 				pos_idx += 6;

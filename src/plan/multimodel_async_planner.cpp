@@ -26,7 +26,7 @@ namespace aris::plan {
 		std::fill_n(parts_setted, part_size, 0);
 		
 		// Step 1 补全所有的tool wobj //
-		for (auto i = 0; i < ee_size; ++i) {
+		for (auto i = decltype(ee_size)(0); i < ee_size; ++i) {
 			tools[i] = tools[i] ? tools[i] : ees[i]->makI();
 			wobjs[i] = wobjs[i] ? wobjs[i] : ees[i]->makJ();
 		}
@@ -39,7 +39,7 @@ namespace aris::plan {
 			std::iota(order, order + ee_size, 0);
 			auto parts_num_ = 0;
 
-			for (int i = 0; i < ee_size; ++i) {
+			for (auto i = decltype(ee_size)(0); i < ee_size; ++i) {
 				// 如果 wobj 是ground，则把 tool 定义成需要被设置的 part
 				auto found = std::find_if(order + i, order + ee_size, [wobjs](const aris::Size& idx) {
 					return (&wobjs[idx]->fatherPart() == &wobjs[idx]->model()->ground());
@@ -139,7 +139,7 @@ namespace aris::plan {
 	}
 	
 	// 根据 tools 和 wobjs 的相对 pos（pos的表达取决于 ee_types）,来计算对应part的位姿
-	auto computePartPmByTwPos(aris::Size ee_size, aris::Size part_size, aris::dynamic::EEType *ee_types, 
+	auto computePartPmByTwPos(aris::Size ee_size, aris::Size part_size, aris::dynamic::PosType *ee_types, 
 		aris::dynamic::Part** parts, aris::dynamic::Marker** tools, aris::dynamic::Marker** wobjs, 
 		aris::Size* order, bool* set_tool, const double *twpos, const aris::Size* tw_mem_pos, double *part_pms)->void
 	{
@@ -154,16 +154,16 @@ namespace aris::plan {
 			auto tw_id = order[i];
 
 			double relative_pm[16];
-			s_ee_pos2pm(ee_types[i], twpos + tw_mem_pos[tw_id], relative_pm);
+			s_pos2pm(ee_types[i], twpos + tw_mem_pos[tw_id], relative_pm);
 
 			auto tool_pm_in_part = *tools[tw_id]->prtPm();
 			auto wobj_pm_in_part = *wobjs[tw_id]->prtPm();
 
 			auto part_i_id = std::find(parts, parts + part_size, &tools[tw_id]->fatherPart()) - parts;
-			auto part_i_pm = part_i_id < part_size ? part_pms + 16 * part_i_id : ground_pm;
+			auto part_i_pm = part_i_id < static_cast<int>(part_size) ? part_pms + 16 * part_i_id : ground_pm;
 
 			auto part_j_id = std::find(parts, parts + part_size, &wobjs[tw_id]->fatherPart()) - parts;
-			auto part_j_pm = part_j_id < part_size ? part_pms + 16 * part_j_id : ground_pm;
+			auto part_j_pm = part_j_id < static_cast<int>(part_size) ? part_pms + 16 * part_j_id : ground_pm;
 
 			if (set_tool[i]) {
 				// 
@@ -200,7 +200,7 @@ namespace aris::plan {
 	// 当 ee 的 makI 和 makJ 作为 tools 和 wobjs 时，可以直接计算 eepos
 	// 
 	// 
-	auto computeTwPosByPartPm(aris::Size ee_size, aris::Size part_size, aris::dynamic::EEType* ee_types,
+	auto computeTwPosByPartPm(aris::Size ee_size, aris::Size part_size, aris::dynamic::PosType* ee_types,
 		aris::dynamic::Part** parts, aris::dynamic::Marker** tools, aris::dynamic::Marker** wobjs,
 		const double* part_pms, double* tw_pos)->void
 	{
@@ -211,10 +211,10 @@ namespace aris::plan {
 			auto eej_pm_in_part = *wobjs[i]->prtPm();
 
 			auto part_i_id = std::find(parts, parts + part_size, &tools[i]->fatherPart()) - parts;
-			auto part_i_pm = part_i_id < part_size ? part_pms + 16 * part_i_id : ground_pm;
+			auto part_i_pm = part_i_id < static_cast<int>(part_size) ? part_pms + 16 * part_i_id : ground_pm;
 
 			auto part_j_id = std::find(parts, parts + part_size, &wobjs[i]->fatherPart()) - parts;
-			auto part_j_pm = part_j_id < part_size ? part_pms + 16 * part_j_id : ground_pm;
+			auto part_j_pm = part_j_id < static_cast<int>(part_size) ? part_pms + 16 * part_j_id : ground_pm;
 
 			double relative_pm[16], result1[16], result2[16];
 
@@ -226,8 +226,8 @@ namespace aris::plan {
 			aris::dynamic::s_pm_dot_pm(part_i_pm, eei_pm_in_part, result2);
 			aris::dynamic::s_inv_pm_dot_pm(result1, result2, relative_pm);
 
-			aris::dynamic::s_ee_pm2pos(ee_types[i], relative_pm, tw_pos + idx);
-			idx += s_ee_type_pos_size(ee_types[i]);
+			aris::dynamic::s_pm2pos(relative_pm, ee_types[i], tw_pos + idx);
+			idx += s_pos_type_size(ee_types[i]);
 		}
 	}
 
@@ -240,7 +240,7 @@ namespace aris::plan {
 		aris::dynamic::Marker** tools_, **wobjs_, **ee_makIs_, **ee_makJs_; // equals ee_size
 		aris::dynamic::Part** parts_; // equals parts_num，所有需要被设置的parts，每引进一个ee，就需要设置一个part的位姿，但是可能有环，因此不是ee_size
 		
-		aris::dynamic::EEType* ee_types_; // equals ee_size
+		aris::dynamic::PosType* ee_types_; // equals ee_size
 		aris::Size *tw_order_, *ee_order_, *ee_pos_mem_pos_;
 		bool* tw_set_tool_, *ee_set_tool_;
 		double* part_pms_;
@@ -249,15 +249,15 @@ namespace aris::plan {
 		std::vector<char> mem_;
 
 		auto allocateMem()->void {
-			ee_size_ = model_->subEeSize(sub_id_list_.size(), sub_id_list_.data());
+			ee_size_ = model_->subOutputSize(sub_id_list_.size(), sub_id_list_.data());
 			
 			// 计算 part_set，得到内存大小 //
 			std::vector<aris::dynamic::Part*> part_set;
 			{
 				std::vector<aris::dynamic::MotionBase*> ee_vec(ee_size_);
-				model_->getSubEes(sub_id_list_.size(), sub_id_list_.data(), ee_vec.data());
+				model_->getSubOutputMotions(sub_id_list_.size(), sub_id_list_.data(), ee_vec.data());
 
-				for (auto i = 0; i < ee_size_; ++i) {
+				for (auto i = decltype(ee_size_)(0); i < ee_size_; ++i) {
 					if ((&ee_vec[i]->makI()->fatherPart() != &ee_vec[i]->makI()->model()->ground())
 						&&std::find(part_set.begin(), part_set.end(), &ee_vec[i]->makI()->fatherPart()) == part_set.end()) {
 						part_set.push_back(&ee_vec[i]->makI()->fatherPart());
@@ -271,9 +271,9 @@ namespace aris::plan {
 			
 			// 计算 ee_pos_size //
 			{
-				std::vector<aris::dynamic::EEType> ee_types(ee_size_);
-				model_->getSubEeTypes(sub_id_list_.size(), sub_id_list_.data(), ee_types.data());
-				ee_pos_size_ = aris::dynamic::s_ee_type_pos_size(ee_size_, ee_types.data());
+				std::vector<aris::dynamic::PosType> ee_types(ee_size_);
+				model_->getSubOutputPosTypes(sub_id_list_.size(), sub_id_list_.data(), ee_types.data());
+				ee_pos_size_ = aris::dynamic::s_pos_type_size(ee_size_, ee_types.data());
 			}
 			part_size_ = part_set.size();
 			
@@ -313,21 +313,21 @@ namespace aris::plan {
 			mem_need_ = core::getMem(mem_.data(), mem_need_);
 
 			// 设置 ees、ee_makIs、ee_makJs、parts //
-			model_->getSubEes(sub_id_list_.size(), sub_id_list_.data(), ees_);
-			for (int i = 0; i < ee_size_; ++i) {
+			model_->getSubOutputMotions(sub_id_list_.size(), sub_id_list_.data(), ees_);
+			for (auto i = decltype(ee_size_)(0); i < ee_size_; ++i) {
 				ee_makIs_[i] = ees_[i]->makI();
 				ee_makJs_[i] = ees_[i]->makJ();
 			}
 			std::copy(part_set.begin(), part_set.end(), parts_);
 			
 			// 设置 ees_types, ee_order, ee_set_tool //
-			model_->getSubEeTypes(sub_id_list_.size(), sub_id_list_.data(), ee_types_);
+			model_->getSubOutputPosTypes(sub_id_list_.size(), sub_id_list_.data(), ee_types_);
 			computeToolWobjOrder(ee_size_, part_size_, parts_, ees_, ee_makIs_, ee_makJs_, mem_need_, ee_order_, ee_set_tool_);
 
 			// 设置 ee_pos_mem_pos //
 			for (aris::Size i = 0, idx = 0; i < ee_size_; ++i) {
 				ee_pos_mem_pos_[i] = idx;
-				idx += s_ee_type_pos_size(ee_types_[i]);
+				idx += s_pos_type_size(ee_types_[i]);
 			}
 		}
 
@@ -446,9 +446,9 @@ namespace aris::plan {
 			tw_rt_.setModel(*model_);
 			tw_rt_.setSubModelId(sub_id_list_);
 
-			auto ee_size = model_->subEeSize(sub_id_list_.size(), sub_id_list_.data());
+			auto ee_size = model_->subOutputSize(sub_id_list_.size(), sub_id_list_.data());
 			psize_ = model_->subOutputPosSize(sub_id_list_.size(), sub_id_list_.data());
-			vdim_ = model_->subOutputVelSize(sub_id_list_.size(), sub_id_list_.data());
+			vdim_ = model_->subOutputPosMagSize(sub_id_list_.size(), sub_id_list_.data());
 
 			auto input_psize = model_->subInputPosSize(sub_id_list_.size(), sub_id_list_.data());
 
@@ -457,7 +457,9 @@ namespace aris::plan {
 			last_tw_pos_.resize(psize_, 0.0);
 
 			// init tg //
-			tg_.setEeTypes(model_->getSubEeTypes(sub_id_list_));
+			std::vector<aris::dynamic::PosType> ee_pos_types(model_->subOutputSize(sub_id_list_.size(), sub_id_list_.data()));
+			model_->getSubOutputPosTypes(sub_id_list_.size(), sub_id_list_.data(), ee_pos_types.data());
+			tg_.setEeTypes(ee_pos_types);
 
 			is_.setInputSize(input_psize);
 			ag_.setInputSize(input_psize);
@@ -480,7 +482,7 @@ namespace aris::plan {
 			ee_pos_ = core::getMem(mem_.data(), ee_pos_);
 			ees_ = core::getMem(mem_.data(), ees_);
 
-			model_->getSubEes(sub_id_list_.size(), sub_id_list_.data(), ees_);
+			model_->getSubOutputMotions(sub_id_list_.size(), sub_id_list_.data(), ees_);
 
 			// 更新 tw 仓 //
 			for (int i = 0; i < TW_POOL_SIZE; ++i) {
@@ -500,8 +502,8 @@ namespace aris::plan {
 
 				model_->setSubOutputPos(sub_id_list_.size(), sub_id_list_.data(), ee_pos_);
 
-				int ik_ret = 0;
-				if (ik_ret = model_->subInverseKinematics(sub_id_list_.size(), sub_id_list_.data()))
+				int ik_ret = model_->subInverseKinematics(sub_id_list_.size(), sub_id_list_.data());
+				if (ik_ret)
 					return ik_ret;
 
 				model_->getSubInputPos(sub_id_list_.size(), sub_id_list_.data(), p);
@@ -589,10 +591,10 @@ namespace aris::plan {
 		}
 		auto insLine(TW& tool_wobjs, const double* ee_pos, const double* vel, const double* acc, const double* jerk, const double* zone) -> std::int64_t {
 			// 获取坐标系 //
-			auto ee_size = model_->subEeSize(sub_id_list_.size(), sub_id_list_.data());
+			auto ee_size = model_->subOutputSize(sub_id_list_.size(), sub_id_list_.data());
 			Imp::MarkerVec tools(ee_size, nullptr), wobjs(ee_size, nullptr);
 
-			for (int i = 0; i < std::min(tool_wobjs.size(), ee_size); ++i) {
+			for (int i = 0; i < static_cast<int>(std::min(tool_wobjs.size(),ee_size)); ++i) {
 				tools[i] = model_->findTool(tool_wobjs[i].first);
 				wobjs[i] = model_->findWobj(tool_wobjs[i].second);
 
@@ -613,6 +615,7 @@ namespace aris::plan {
 						THROW_FILE_LINE(tool_wobjs[i].second + " not found");
 					}
 				}
+
 			}
 
 			tw_pool_[id_ % TW_POOL_SIZE] = std::make_tuple(id_, tools, wobjs);
@@ -653,10 +656,10 @@ namespace aris::plan {
 
 		auto insCircle(TW& tool_wobjs, const double* ee_pos, const double* mid_pos, const double* vel, const double* acc, const double* jerk, const double* zone) -> std::int64_t {
 			// 获取坐标系 //
-			auto ee_size = model_->subEeSize(sub_id_list_.size(), sub_id_list_.data());
+			auto ee_size = model_->subOutputSize(sub_id_list_.size(), sub_id_list_.data());
 			Imp::MarkerVec tools(ee_size, nullptr), wobjs(ee_size, nullptr);
 
-			for (int i = 0; i < std::min(tool_wobjs.size(), ee_size); ++i) {
+			for (int i = 0; i < static_cast<int>(std::min(tool_wobjs.size(), ee_size)); ++i) {
 				tools[i] = model_->findTool(tool_wobjs[i].first);
 				wobjs[i] = model_->findWobj(tool_wobjs[i].second);
 
@@ -759,8 +762,8 @@ namespace aris::plan {
 	}
 
 	// 配置末端类型 //
-	auto MultimodelPlanner::eeTypes()const -> const std::vector<aris::dynamic::EEType>& {
-		return imp_->tg_.eeTypes();
+	auto MultimodelPlanner::outputPosTypes()const -> const std::vector<aris::dynamic::PosType>& {
+		return imp_->tg_.outputPosTypes();
 	}
 
 	auto MultimodelPlanner::inputSize() -> int {

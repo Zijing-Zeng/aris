@@ -273,7 +273,7 @@ namespace aris::plan {
 			//auto s_local_div_dt = std::fmod(s, dt_)/dt_;
 			//auto p3 = input_poss_ + (std::min(current_idx, tg_idx_) % pool_size_) * input_size_;
 
-			for (Size i = 0; i < input_size_; ++i) {
+			for (auto i = decltype(input_size_)(0); i < input_size_; ++i) {
 				// 线性插值 //
 				//p[i] = interp_at(p3 + i, s_local_div_dt);
 
@@ -345,7 +345,7 @@ namespace aris::plan {
 		return imp_->input_size_;
 	}
 	auto InputInterpolator::setPoolSize(aris::Size size) -> void {
-		imp_->look_head_size_ = size;
+		imp_->look_head_size_ = static_cast<int>(size);
 	}
 	auto InputInterpolator::poolSize() -> aris::Size {
 		return imp_->look_head_size_;
@@ -609,7 +609,7 @@ namespace aris::plan {
 					ii_.init(p3_); // 设置 ret_code 为0//
 					
 					// 前瞻 4 + interpolate_size 个数据 //
-					for (int i = 0; i < 4 + ii_.interpolationSize(); ++i) {
+					for (int i = 0; i < 4 + static_cast<int>(ii_.interpolationSize()); ++i) {
 						if (ii_.generateInput() == 0)
 							break;
 					}
@@ -670,7 +670,6 @@ namespace aris::plan {
 					double ds3 = ds + d2s3 * dt_;
 					double s3 = std::max(s2_ + ds3 * dt_, s2_);
 
-					
 					s1_ = s2_;
 					s2_ = s3;
 					ds0_ = (s2_ - s1_)/dt_;

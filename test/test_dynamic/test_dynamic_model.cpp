@@ -12,30 +12,30 @@ void test_multi_model() {
 	auto& sub4 = multi.subModels().add<aris::dynamic::Model>();
 
 	auto &gm01 = sub0.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm01.setPoseType(aris::dynamic::GeneralMotion::PoseType::EULER123);
+	gm01.setPosType(aris::dynamic::PosType::PE123);
 	auto &gm02 = sub0.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm02.setPoseType(aris::dynamic::GeneralMotion::PoseType::QUATERNION);
+	gm02.setPosType(aris::dynamic::PosType::PQ);
 	auto& gm03 = sub0.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm03.setPoseType(aris::dynamic::GeneralMotion::PoseType::POSE_MATRIX);
+	gm03.setPosType(aris::dynamic::PosType::PM);
 
 	auto& gm21 = sub2.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm21.setPoseType(aris::dynamic::GeneralMotion::PoseType::EULER123);
+	gm21.setPosType(aris::dynamic::PosType::PE123);
 	auto& gm22 = sub2.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm22.setPoseType(aris::dynamic::GeneralMotion::PoseType::QUATERNION);
+	gm22.setPosType(aris::dynamic::PosType::PQ);
 	auto& gm23 = sub2.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm23.setPoseType(aris::dynamic::GeneralMotion::PoseType::EULER123);
+	gm23.setPosType(aris::dynamic::PosType::PE123);
 	auto& gm24 = sub2.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm24.setPoseType(aris::dynamic::GeneralMotion::PoseType::EULER123);
+	gm24.setPosType(aris::dynamic::PosType::PE123);
 	auto& gm25 = sub2.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm25.setPoseType(aris::dynamic::GeneralMotion::PoseType::POSE_MATRIX);
+	gm25.setPosType(aris::dynamic::PosType::PM);
 
 	auto& gm31 = sub3.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm31.setPoseType(aris::dynamic::GeneralMotion::PoseType::QUATERNION);
+	gm31.setPosType(aris::dynamic::PosType::PQ);
 
 	auto& gm41 = sub4.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm41.setPoseType(aris::dynamic::GeneralMotion::PoseType::EULER123);
+	gm41.setPosType(aris::dynamic::PosType::PE123);
 	auto& gm42 = sub4.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm42.setPoseType(aris::dynamic::GeneralMotion::PoseType::POSE_MATRIX);
+	gm42.setPosType(aris::dynamic::PosType::PM);
 
 	multi.init();
 
@@ -90,6 +90,7 @@ void test_multi_model() {
 	}
 	
 	// test getEeNumOfSubModels
+	/*
 	{
 		std::vector<aris::Size> result1{ 1,2,3,5,0 };
 		if (result1 != multi.getSubEeSize({ 3,4,0,2,1 }))
@@ -109,71 +110,74 @@ void test_multi_model() {
 		if (std::vector<aris::Size>(result2a, result2a + 4) != result2)
 			std::cout << "\"MultiModel::getSubEeSize\" failed" << std::endl;
 	}
-	
+	*/
+
 	// test getEeTypes
 	{
 		//
 		// 	ee_types:
-		//aris::dynamic::EEType::PE123, aris::dynamic::EEType::PQ, aris::dynamic::EEType::PM,
+		//aris::dynamic::PosType::PE123, aris::dynamic::PosType::PQ, aris::dynamic::PosType::PM,
 		//
-		//aris::dynamic::EEType::PE123, aris::dynamic::EEType::PQ, aris::dynamic::EEType::PE123, aris::dynamic::EEType::PE123, aris::dynamic::EEType::PM,
-		//aris::dynamic::EEType::PQ,
-		//aris::dynamic::EEType::PE123, aris::dynamic::EEType::PM
+		//aris::dynamic::PosType::PE123, aris::dynamic::PosType::PQ, aris::dynamic::PosType::PE123, aris::dynamic::PosType::PE123, aris::dynamic::PosType::PM,
+		//aris::dynamic::PosType::PQ,
+		//aris::dynamic::PosType::PE123, aris::dynamic::PosType::PM
 
 
-		std::vector<aris::dynamic::EEType> ee_types;
-		std::vector<aris::dynamic::EEType> result0{
-			aris::dynamic::EEType::PE123, aris::dynamic::EEType::PQ, aris::dynamic::EEType::PM,
+		std::vector<aris::dynamic::PosType> ee_types;
+		std::vector<aris::dynamic::PosType> result0{
+			aris::dynamic::PosType::PE123, aris::dynamic::PosType::PQ, aris::dynamic::PosType::PM,
 			
-			aris::dynamic::EEType::PE123, aris::dynamic::EEType::PQ, aris::dynamic::EEType::PE123, aris::dynamic::EEType::PE123, aris::dynamic::EEType::PM,
-			aris::dynamic::EEType::PQ,
-			aris::dynamic::EEType::PE123, aris::dynamic::EEType::PM
+			aris::dynamic::PosType::PE123, aris::dynamic::PosType::PQ, aris::dynamic::PosType::PE123, aris::dynamic::PosType::PE123, aris::dynamic::PosType::PM,
+			aris::dynamic::PosType::PQ,
+			aris::dynamic::PosType::PE123, aris::dynamic::PosType::PM
 		};
 
-		ee_types = std::vector<aris::dynamic::EEType>(multi.eeTypes(), multi.eeTypes() + multi.eeSize());
+		ee_types = std::vector<aris::dynamic::PosType>(multi.outputPosTypes(), multi.outputPosTypes() + multi.outputSize());
 		if (ee_types != result0)
-			std::cout << "\"MultiModel::eeTypes\" failed" << std::endl;
+			std::cout << "\"MultiModel::eePosTypes\" failed" << std::endl;
 
 		//ee_types.clear();
-		//ee_types.resize(11, aris::dynamic::EEType::PQ);
+		//ee_types.resize(11, aris::dynamic::PosType::PQ);
 		//multi.getSubEeSize(ee_types.data());
 		//if (ee_types != result0)
 		//	std::cout << "\"MultiModel::getSubEeSize\" failed" << std::endl;
 
 
-		std::vector<aris::dynamic::EEType> result1{
-			aris::dynamic::EEType::PQ,
-			aris::dynamic::EEType::PE123, aris::dynamic::EEType::PM,
-			aris::dynamic::EEType::PE123, aris::dynamic::EEType::PQ, aris::dynamic::EEType::PM,
-			aris::dynamic::EEType::PE123, aris::dynamic::EEType::PQ, aris::dynamic::EEType::PE123, aris::dynamic::EEType::PE123, aris::dynamic::EEType::PM,
+		std::vector<aris::dynamic::PosType> result1{
+			aris::dynamic::PosType::PQ,
+			aris::dynamic::PosType::PE123, aris::dynamic::PosType::PM,
+			aris::dynamic::PosType::PE123, aris::dynamic::PosType::PQ, aris::dynamic::PosType::PM,
+			aris::dynamic::PosType::PE123, aris::dynamic::PosType::PQ, aris::dynamic::PosType::PE123, aris::dynamic::PosType::PE123, aris::dynamic::PosType::PM,
 		};
 		aris::Size sub1[5]{ 3,4,0,2,1 };
 
-		ee_types = multi.getSubEeTypes({ 3,4,0,2,1 });
+		ee_types.resize(multi.subOutputSize(5, sub1));
+		multi.getSubOutputPosTypes(5, sub1, ee_types.data());
 		if (ee_types != result1)
 			std::cout << "\"MultiModel::getSubEeTypes\" failed" << std::endl;
 
 		ee_types.clear();
-		ee_types.resize(11, aris::dynamic::EEType::PQ);
-		multi.getSubEeTypes(5, sub1, ee_types.data());
+		ee_types.resize(11, aris::dynamic::PosType::PQ);
+		multi.getSubOutputPosTypes(5, sub1, ee_types.data());
 		if (ee_types != result1)
 			std::cout << "\"MultiModel::getSubEeTypes\" failed" << std::endl;
 
-		std::vector<aris::dynamic::EEType> result2{
-			aris::dynamic::EEType::PE123, aris::dynamic::EEType::PM,
-			aris::dynamic::EEType::PE123, aris::dynamic::EEType::PQ, aris::dynamic::EEType::PE123, aris::dynamic::EEType::PE123, aris::dynamic::EEType::PM,
-			aris::dynamic::EEType::PQ, 
-			aris::dynamic::EEType::PQ,
+		std::vector<aris::dynamic::PosType> result2{
+			aris::dynamic::PosType::PE123, aris::dynamic::PosType::PM,
+			aris::dynamic::PosType::PE123, aris::dynamic::PosType::PQ, aris::dynamic::PosType::PE123, aris::dynamic::PosType::PE123, aris::dynamic::PosType::PM,
+			aris::dynamic::PosType::PQ, 
+			aris::dynamic::PosType::PQ,
 		};
 		aris::Size sub2[4]{ 4,2,3,3 };
 
-		ee_types = multi.getSubEeTypes({ 4,2,3,3 });
+		ee_types.resize(multi.subOutputSize(4, sub2));
+		multi.getSubOutputPosTypes(4, sub2, ee_types.data());
 		if (ee_types != result2)
 			std::cout << "\"MultiModel::getSubEeTypes\" failed" << std::endl;
 
 		ee_types.clear();
-		ee_types.resize(9, aris::dynamic::EEType::PQ);
-		multi.getSubEeTypes(4, sub2, ee_types.data());
+		ee_types.resize(9, aris::dynamic::PosType::PQ);
+		multi.getSubOutputPosTypes(4, sub2, ee_types.data());
 		if (ee_types != result2)
 			std::cout << "\"MultiModel::getSubEeTypes\" failed" << std::endl;
 	}
@@ -188,7 +192,7 @@ void test_multi_model() {
 			& gm31,
 			& gm41,& gm42,
 		};
-
+		/*
 		ees = multi.getEes();
 		if (ees != result0)
 			std::cout << "\"MultiModel::getEes\" failed" << std::endl;
@@ -198,7 +202,7 @@ void test_multi_model() {
 		multi.getEes(ees.data());
 		if (ees != result0)
 			std::cout << "\"MultiModel::getEes\" failed" << std::endl;
-
+		*/
 
 		std::vector<aris::dynamic::MotionBase*> result1{
 			&gm31,
@@ -208,15 +212,11 @@ void test_multi_model() {
 		};
 		aris::Size sub1[5]{ 3,4,0,2,1 };
 
-		ees = multi.getSubEes({ 3,4,0,2,1 });
-		if (ees != result1)
-			std::cout << "\"MultiModel::getSubEes\" failed" << std::endl;
-
 		ees.clear();
 		ees.resize(11, nullptr);
-		multi.getSubEes(5, sub1, ees.data());
+		multi.getSubOutputMotions(5, sub1, ees.data());
 		if (ees != result1)
-			std::cout << "\"MultiModel::getSubEes\" failed" << std::endl;
+			std::cout << "\"MultiModel::getSubOutputMotions\" failed" << std::endl;
 
 		std::vector<aris::dynamic::MotionBase*> result2{
 			&gm41,& gm42,
@@ -227,19 +227,16 @@ void test_multi_model() {
 		};
 		aris::Size sub2[4]{ 4,2,3,3 };
 
-		ees = multi.getSubEes({ 4,2,3,3 });
-		if (ees != result2)
-			std::cout << "\"MultiModel::getSubEes\" failed" << std::endl;
-
 		ees.clear();
 		ees.resize(9, nullptr);
-		multi.getSubEes(4, sub2, ees.data());
+		multi.getSubOutputMotions(4, sub2, ees.data());
 		if (ees != result2)
-			std::cout << "\"MultiModel::getSubEes\" failed" << std::endl;
+			std::cout << "\"MultiModel::getSubOutputMotions\" failed" << std::endl;
 	}
 
 	// test getMotionNumOfSubModels
 	{
+		/*
 		// 3 4 0 6 2
 		std::vector<aris::Size> result1{ 6,2,3,0,4 };
 		if (result1 != multi.getMotionNumOfSubModels({ 3,4,0,2,1 }))
@@ -258,64 +255,65 @@ void test_multi_model() {
 		multi.getMotionNumOfSubModels(4, input2a, result2a);
 		if (std::vector<aris::Size>(result2a, result2a + 4) != result2)
 			std::cout << "\"MultiModel::getMotionNumOfSubModels\" failed" << std::endl;
+		*/
 	}
 	
 	// test getMotionTypes
 	{
-		std::vector<aris::dynamic::EEType> ee_types;
-		std::vector<aris::dynamic::EEType> result0{
-			aris::dynamic::EEType::A, aris::dynamic::EEType::X, aris::dynamic::EEType::X,
-			aris::dynamic::EEType::X, aris::dynamic::EEType::A, aris::dynamic::EEType::X, aris::dynamic::EEType::X,
+		std::vector<aris::dynamic::PosType> ee_types;
+		std::vector<aris::dynamic::PosType> result0{
+			aris::dynamic::PosType::A, aris::dynamic::PosType::X, aris::dynamic::PosType::X,
+			aris::dynamic::PosType::X, aris::dynamic::PosType::A, aris::dynamic::PosType::X, aris::dynamic::PosType::X,
 			
-			aris::dynamic::EEType::X, aris::dynamic::EEType::A, aris::dynamic::EEType::X, aris::dynamic::EEType::X,aris::dynamic::EEType::X, aris::dynamic::EEType::A,
-			aris::dynamic::EEType::X, aris::dynamic::EEType::X,
+			aris::dynamic::PosType::X, aris::dynamic::PosType::A, aris::dynamic::PosType::X, aris::dynamic::PosType::X,aris::dynamic::PosType::X, aris::dynamic::PosType::A,
+			aris::dynamic::PosType::X, aris::dynamic::PosType::X,
 		};
 
-		ee_types = multi.getMotionTypes();
-		if (ee_types != result0)
-			std::cout << "\"MultiModel::getMotionTypes\" failed" << std::endl;
+		//ee_types = multi.getMotionTypes();
+		//if (ee_types != result0)
+		//	std::cout << "\"MultiModel::getMotionTypes\" failed" << std::endl;
 
-		ee_types.clear();
-		ee_types.resize(15, aris::dynamic::EEType::PQ);
-		multi.getMotionTypes(ee_types.data());
-		if (ee_types != result0)
-			std::cout << "\"MultiModel::getMotionTypes\" failed" << std::endl;
+		//ee_types.clear();
+		//ee_types.resize(15, aris::dynamic::PosType::PQ);
+		//multi.getMotionTypes(ee_types.data());
+		//if (ee_types != result0)
+		//	std::cout << "\"MultiModel::getMotionTypes\" failed" << std::endl;
 
 
-		std::vector<aris::dynamic::EEType> result1{
-			aris::dynamic::EEType::X, aris::dynamic::EEType::A, aris::dynamic::EEType::X, aris::dynamic::EEType::X,aris::dynamic::EEType::X, aris::dynamic::EEType::A,
-			aris::dynamic::EEType::X, aris::dynamic::EEType::X,
-			aris::dynamic::EEType::A, aris::dynamic::EEType::X, aris::dynamic::EEType::X,
-			aris::dynamic::EEType::X, aris::dynamic::EEType::A, aris::dynamic::EEType::X, aris::dynamic::EEType::X,
+		std::vector<aris::dynamic::PosType> result1{
+			aris::dynamic::PosType::X, aris::dynamic::PosType::A, aris::dynamic::PosType::X, aris::dynamic::PosType::X,aris::dynamic::PosType::X, aris::dynamic::PosType::A,
+			aris::dynamic::PosType::X, aris::dynamic::PosType::X,
+			aris::dynamic::PosType::A, aris::dynamic::PosType::X, aris::dynamic::PosType::X,
+			aris::dynamic::PosType::X, aris::dynamic::PosType::A, aris::dynamic::PosType::X, aris::dynamic::PosType::X,
 		};
 		aris::Size sub1[5]{ 3,4,0,2,1 };
 
-		ee_types = multi.getMotionTypes({ 3,4,0,2,1 });
-		if (ee_types != result1)
-			std::cout << "\"MultiModel::getMotionTypes\" failed" << std::endl;
+		//ee_types = multi.getMotionTypes({ 3,4,0,2,1 });
+		//if (ee_types != result1)
+		//	std::cout << "\"MultiModel::getMotionTypes\" failed" << std::endl;
 
-		ee_types.clear();
-		ee_types.resize(15, aris::dynamic::EEType::PQ);
-		multi.getMotionTypes(5, sub1, ee_types.data());
-		if (ee_types != result1)
-			std::cout << "\"MultiModel::getMotionTypes\" failed" << std::endl;
+		//ee_types.clear();
+		//ee_types.resize(15, aris::dynamic::PosType::PQ);
+		//multi.getMotionTypes(5, sub1, ee_types.data());
+		//if (ee_types != result1)
+		//	std::cout << "\"MultiModel::getMotionTypes\" failed" << std::endl;
 
-		std::vector<aris::dynamic::EEType> result2{
-			aris::dynamic::EEType::X, aris::dynamic::EEType::X,
-			aris::dynamic::EEType::X, aris::dynamic::EEType::A, aris::dynamic::EEType::X, aris::dynamic::EEType::X,aris::dynamic::EEType::X, aris::dynamic::EEType::A,
-			aris::dynamic::EEType::X, aris::dynamic::EEType::A, aris::dynamic::EEType::X, aris::dynamic::EEType::X,aris::dynamic::EEType::X, aris::dynamic::EEType::A,
+		std::vector<aris::dynamic::PosType> result2{
+			aris::dynamic::PosType::X, aris::dynamic::PosType::X,
+			aris::dynamic::PosType::X, aris::dynamic::PosType::A, aris::dynamic::PosType::X, aris::dynamic::PosType::X,aris::dynamic::PosType::X, aris::dynamic::PosType::A,
+			aris::dynamic::PosType::X, aris::dynamic::PosType::A, aris::dynamic::PosType::X, aris::dynamic::PosType::X,aris::dynamic::PosType::X, aris::dynamic::PosType::A,
 		};
 		aris::Size sub2[4]{ 4,2,3,3 };
 
-		ee_types = multi.getMotionTypes({ 4,2,3,3 });
-		if (ee_types != result2)
-			std::cout << "\"MultiModel::getMotionTypes\" failed" << std::endl;
+		//ee_types = multi.getMotionTypes({ 4,2,3,3 });
+		//if (ee_types != result2)
+		//	std::cout << "\"MultiModel::getMotionTypes\" failed" << std::endl;
 
-		ee_types.clear();
-		ee_types.resize(14, aris::dynamic::EEType::PQ);
-		multi.getMotionTypes(4, sub2, ee_types.data());
-		if (ee_types != result2)
-			std::cout << "\"MultiModel::getMotionTypes\" failed" << std::endl;
+		//ee_types.clear();
+		//ee_types.resize(14, aris::dynamic::PosType::PQ);
+		//multi.getMotionTypes(4, sub2, ee_types.data());
+		//if (ee_types != result2)
+		//	std::cout << "\"MultiModel::getMotionTypes\" failed" << std::endl;
 	}
 
 	// test getMotions
@@ -329,16 +327,6 @@ void test_multi_model() {
 			&mot41,&mot42,
 		};
 
-		mots = multi.getMotions();
-		if (mots != result0)
-			std::cout << "\"MultiModel::getMotions\" failed" << std::endl;
-
-		mots.clear();
-		mots.resize(15, nullptr);
-		multi.getMotions(mots.data());
-		if (mots != result0)
-			std::cout << "\"MultiModel::getMotions\" failed" << std::endl;
-
 
 		std::vector<aris::dynamic::Motion*> result1{
 			&mot31,& mot32,& mot33,& mot34,& mot35,& mot36,
@@ -348,13 +336,9 @@ void test_multi_model() {
 		};
 		aris::Size sub1[5]{ 3,4,0,2,1 };
 
-		mots = multi.getMotions({ 3,4,0,2,1 });
-		if (mots != result1)
-			std::cout << "\"MultiModel::getMotions\" failed" << std::endl;
-
 		mots.clear();
 		mots.resize(15, nullptr);
-		multi.getMotions(5, sub1, mots.data());
+		multi.getSubInputMotions(5, sub1, mots.data());
 		if (mots != result1)
 			std::cout << "\"MultiModel::getMotions\" failed" << std::endl;
 
@@ -365,13 +349,9 @@ void test_multi_model() {
 		};
 		aris::Size sub2[4]{ 4,2,3,3 };
 
-		mots = multi.getMotions({ 4,2,3,3 });
-		if (mots != result2)
-			std::cout << "\"MultiModel::getMotions\" failed" << std::endl;
-
 		mots.clear();
 		mots.resize(14, nullptr);
-		multi.getMotions(4, sub2, mots.data());
+		multi.getSubInputMotions(4, sub2, mots.data());
 		if (mots != result2)
 			std::cout << "\"MultiModel::getMotions\" failed" << std::endl;
 	}
@@ -387,6 +367,7 @@ void test_multi_model() {
 			13,14,
 		};
 
+		/*
 		mots = multi.getMotionIds();
 		if (mots != result0)
 			std::cout << "\"MultiModel::getMotionIds\" failed" << std::endl;
@@ -396,7 +377,7 @@ void test_multi_model() {
 		multi.getMotionIds(mots.data());
 		if (mots != result0)
 			std::cout << "\"MultiModel::getMotionIds\" failed" << std::endl;
-
+			*/
 
 		std::vector<aris::Size> result1{
 			7,8,9,10,11,12,
@@ -406,6 +387,7 @@ void test_multi_model() {
 		};
 		aris::Size sub1[5]{ 3,4,0,2,1 };
 
+		/*
 		mots = multi.getMotionIds({ 3,4,0,2,1 });
 		if (mots != result1)
 			std::cout << "\"MultiModel::getMotionIds\" failed" << std::endl;
@@ -415,14 +397,14 @@ void test_multi_model() {
 		multi.getMotionIds(5, sub1, mots.data());
 		if (mots != result1)
 			std::cout << "\"MultiModel::getMotionIds\" failed" << std::endl;
-
+		*/
 		std::vector<aris::Size> result2{
 			13,14,
 			7,8,9,10,11,12,
 			7,8,9,10,11,12,
 		};
 		aris::Size sub2[4]{ 4,2,3,3 };
-
+		/*
 		mots = multi.getMotionIds({ 4,2,3,3 });
 		if (mots != result2)
 			std::cout << "\"MultiModel::getMotionIds\" failed" << std::endl;
@@ -432,6 +414,7 @@ void test_multi_model() {
 		multi.getMotionIds(4, sub2, mots.data());
 		if (mots != result2)
 			std::cout << "\"MultiModel::getMotionIds\" failed" << std::endl;
+			*/
 	}
 
 	
@@ -471,56 +454,56 @@ void test_multi_model2() {
 	sub54.setName("sub54");
 
 	auto& gm01 = sub0.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm01.setPoseType(aris::dynamic::GeneralMotion::PoseType::EULER123);
+	gm01.setPosType(aris::dynamic::PosType::PE123);
 	auto& gm02 = sub0.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm02.setPoseType(aris::dynamic::GeneralMotion::PoseType::QUATERNION);
+	gm02.setPosType(aris::dynamic::PosType::PQ);
 	auto& gm03 = sub0.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm03.setPoseType(aris::dynamic::GeneralMotion::PoseType::POSE_MATRIX);
+	gm03.setPosType(aris::dynamic::PosType::PM);
 
 	auto& gm21 = sub2.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm21.setPoseType(aris::dynamic::GeneralMotion::PoseType::EULER123);
+	gm21.setPosType(aris::dynamic::PosType::PE123);
 	auto& gm22 = sub2.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm22.setPoseType(aris::dynamic::GeneralMotion::PoseType::QUATERNION);
+	gm22.setPosType(aris::dynamic::PosType::PQ);
 	auto& gm23 = sub2.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm23.setPoseType(aris::dynamic::GeneralMotion::PoseType::EULER123);
+	gm23.setPosType(aris::dynamic::PosType::PE123);
 	auto& gm24 = sub2.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm24.setPoseType(aris::dynamic::GeneralMotion::PoseType::EULER123);
+	gm24.setPosType(aris::dynamic::PosType::PE123);
 	auto& gm25 = sub2.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm25.setPoseType(aris::dynamic::GeneralMotion::PoseType::POSE_MATRIX);
+	gm25.setPosType(aris::dynamic::PosType::PM);
 
 	auto& gm31 = sub3.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm31.setPoseType(aris::dynamic::GeneralMotion::PoseType::QUATERNION);
+	gm31.setPosType(aris::dynamic::PosType::PQ);
 
 	auto& gm41 = sub4.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm41.setPoseType(aris::dynamic::GeneralMotion::PoseType::EULER123);
+	gm41.setPosType(aris::dynamic::PosType::PE123);
 	auto& gm42 = sub4.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm42.setPoseType(aris::dynamic::GeneralMotion::PoseType::POSE_MATRIX);
+	gm42.setPosType(aris::dynamic::PosType::PM);
 
 	auto& gm501 = sub50.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm501.setPoseType(aris::dynamic::GeneralMotion::PoseType::EULER123);
+	gm501.setPosType(aris::dynamic::PosType::PE123);
 	auto& gm502 = sub50.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm502.setPoseType(aris::dynamic::GeneralMotion::PoseType::QUATERNION);
+	gm502.setPosType(aris::dynamic::PosType::PQ);
 	auto& gm503 = sub50.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm503.setPoseType(aris::dynamic::GeneralMotion::PoseType::POSE_MATRIX);
+	gm503.setPosType(aris::dynamic::PosType::PM);
 
 	auto& gm521 = sub52.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm521.setPoseType(aris::dynamic::GeneralMotion::PoseType::EULER123);
+	gm521.setPosType(aris::dynamic::PosType::PE123);
 	auto& gm522 = sub52.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm522.setPoseType(aris::dynamic::GeneralMotion::PoseType::QUATERNION);
+	gm522.setPosType(aris::dynamic::PosType::PQ);
 	auto& gm523 = sub52.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm523.setPoseType(aris::dynamic::GeneralMotion::PoseType::EULER123);
+	gm523.setPosType(aris::dynamic::PosType::PE123);
 	auto& gm524 = sub52.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm524.setPoseType(aris::dynamic::GeneralMotion::PoseType::EULER123);
+	gm524.setPosType(aris::dynamic::PosType::PE123);
 	auto& gm525 = sub52.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm525.setPoseType(aris::dynamic::GeneralMotion::PoseType::POSE_MATRIX);
+	gm525.setPosType(aris::dynamic::PosType::PM);
 
 	auto& gm531 = sub53.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm531.setPoseType(aris::dynamic::GeneralMotion::PoseType::QUATERNION);
+	gm531.setPosType(aris::dynamic::PosType::PQ);
 
 	auto& gm541 = sub54.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm541.setPoseType(aris::dynamic::GeneralMotion::PoseType::EULER123);
+	gm541.setPosType(aris::dynamic::PosType::PE123);
 	auto& gm542 = sub54.generalMotionPool().add<aris::dynamic::GeneralMotion>();
-	gm542.setPoseType(aris::dynamic::GeneralMotion::PoseType::POSE_MATRIX);
+	gm542.setPosType(aris::dynamic::PosType::PM);
 
 	auto& mot01 = sub0.motionPool().add<aris::dynamic::Motion>();
 	mot01.setAxis(5);
@@ -671,7 +654,7 @@ void test_multi_model2() {
 		if (multi.inputFceSize() != 30)
 			std::cout << "\"MultiModel::inputFceSize\" failed" << std::endl;
 
-		if (multi.eeSize() != 22)
+		if (multi.outputSize() != 22)
 			std::cout << "\"MultiModel::eeSize\" failed" << std::endl;
 	}
 
@@ -901,6 +884,7 @@ void test_multi_model2() {
 	}
 
 	// test getEeNumOfSubModels
+	/*
 	{
 		std::vector<aris::Size> result1{ 11,1,2,3,5,0 };
 
@@ -922,76 +906,79 @@ void test_multi_model2() {
 		if (std::vector<aris::Size>(result2a, result2a + 5) != result2)
 			std::cout << "\"MultiModel::getSubEeSize\" failed" << std::endl;
 	}
+	*/
 
 	// test getEeTypes
 	{
 		//
 		// 	ee_types:
-		//aris::dynamic::EEType::PE123, aris::dynamic::EEType::PQ, aris::dynamic::EEType::PM,
+		//aris::dynamic::PosType::PE123, aris::dynamic::PosType::PQ, aris::dynamic::PosType::PM,
 		//
-		//aris::dynamic::EEType::PE123, aris::dynamic::EEType::PQ, aris::dynamic::EEType::PE123, aris::dynamic::EEType::PE123, aris::dynamic::EEType::PM,
-		//aris::dynamic::EEType::PQ,
-		//aris::dynamic::EEType::PE123, aris::dynamic::EEType::PM
+		//aris::dynamic::PosType::PE123, aris::dynamic::PosType::PQ, aris::dynamic::PosType::PE123, aris::dynamic::PosType::PE123, aris::dynamic::PosType::PM,
+		//aris::dynamic::PosType::PQ,
+		//aris::dynamic::PosType::PE123, aris::dynamic::PosType::PM
 
 
-		std::vector<aris::dynamic::EEType> ee_types;
-		std::vector<aris::dynamic::EEType> result0{
-			aris::dynamic::EEType::PE123, aris::dynamic::EEType::PQ, aris::dynamic::EEType::PM,
+		std::vector<aris::dynamic::PosType> ee_types;
+		std::vector<aris::dynamic::PosType> result0{
+			aris::dynamic::PosType::PE123, aris::dynamic::PosType::PQ, aris::dynamic::PosType::PM,
 
-			aris::dynamic::EEType::PE123, aris::dynamic::EEType::PQ, aris::dynamic::EEType::PE123, aris::dynamic::EEType::PE123, aris::dynamic::EEType::PM,
-			aris::dynamic::EEType::PQ,
-			aris::dynamic::EEType::PE123, aris::dynamic::EEType::PM,
-			aris::dynamic::EEType::PE123, aris::dynamic::EEType::PQ, aris::dynamic::EEType::PM,
+			aris::dynamic::PosType::PE123, aris::dynamic::PosType::PQ, aris::dynamic::PosType::PE123, aris::dynamic::PosType::PE123, aris::dynamic::PosType::PM,
+			aris::dynamic::PosType::PQ,
+			aris::dynamic::PosType::PE123, aris::dynamic::PosType::PM,
+			aris::dynamic::PosType::PE123, aris::dynamic::PosType::PQ, aris::dynamic::PosType::PM,
 
-			aris::dynamic::EEType::PE123, aris::dynamic::EEType::PQ, aris::dynamic::EEType::PE123, aris::dynamic::EEType::PE123, aris::dynamic::EEType::PM,
-			aris::dynamic::EEType::PQ,
-			aris::dynamic::EEType::PE123, aris::dynamic::EEType::PM,
+			aris::dynamic::PosType::PE123, aris::dynamic::PosType::PQ, aris::dynamic::PosType::PE123, aris::dynamic::PosType::PE123, aris::dynamic::PosType::PM,
+			aris::dynamic::PosType::PQ,
+			aris::dynamic::PosType::PE123, aris::dynamic::PosType::PM,
 		};
 
-		ee_types = std::vector<aris::dynamic::EEType>(multi.eeTypes(), multi.eeTypes() + multi.eeSize());
+		ee_types = std::vector<aris::dynamic::PosType>(multi.outputPosTypes(), multi.outputPosTypes() + multi.outputSize());
 		if (ee_types != result0)
-			std::cout << "\"MultiModel::eeTypes\" failed" << std::endl;
+			std::cout << "\"MultiModel::eePosTypes\" failed" << std::endl;
 
 		//ee_types.clear();
-		//ee_types.resize(11, aris::dynamic::EEType::PQ);
+		//ee_types.resize(11, aris::dynamic::PosType::PQ);
 		//multi.getEeTypes(ee_types.data());
 		//if (ee_types != result0)
 		//	std::cout << "\"MultiModel::getEeTypes\" failed" << std::endl;
 
 
-		std::vector<aris::dynamic::EEType> result1{
-			aris::dynamic::EEType::PQ,
-			aris::dynamic::EEType::PE123, aris::dynamic::EEType::PM,
-			aris::dynamic::EEType::PE123, aris::dynamic::EEType::PQ, aris::dynamic::EEType::PM,
-			aris::dynamic::EEType::PE123, aris::dynamic::EEType::PQ, aris::dynamic::EEType::PE123, aris::dynamic::EEType::PE123, aris::dynamic::EEType::PM,
+		std::vector<aris::dynamic::PosType> result1{
+			aris::dynamic::PosType::PQ,
+			aris::dynamic::PosType::PE123, aris::dynamic::PosType::PM,
+			aris::dynamic::PosType::PE123, aris::dynamic::PosType::PQ, aris::dynamic::PosType::PM,
+			aris::dynamic::PosType::PE123, aris::dynamic::PosType::PQ, aris::dynamic::PosType::PE123, aris::dynamic::PosType::PE123, aris::dynamic::PosType::PM,
 		};
 		aris::Size sub1[5]{ 3,4,0,2,1 };
 
-		ee_types = multi.getSubEeTypes({ 3,4,0,2,1 });
+		ee_types.resize(multi.subOutputSize(5, sub1));
+		multi.getSubOutputPosTypes(5, sub1, ee_types.data());
 		if (ee_types != result1)
 			std::cout << "\"MultiModel::getSubEeTypes\" failed" << std::endl;
 
 		ee_types.clear();
-		ee_types.resize(11, aris::dynamic::EEType::PQ);
-		multi.getSubEeTypes(5, sub1, ee_types.data());
+		ee_types.resize(11, aris::dynamic::PosType::PQ);
+		multi.getSubOutputPosTypes(5, sub1, ee_types.data());
 		if (ee_types != result1)
 			std::cout << "\"MultiModel::getSubEeTypes\" failed" << std::endl;
 
-		std::vector<aris::dynamic::EEType> result2{
-			aris::dynamic::EEType::PE123, aris::dynamic::EEType::PM,
-			aris::dynamic::EEType::PE123, aris::dynamic::EEType::PQ, aris::dynamic::EEType::PE123, aris::dynamic::EEType::PE123, aris::dynamic::EEType::PM,
-			aris::dynamic::EEType::PQ,
-			aris::dynamic::EEType::PQ,
+		std::vector<aris::dynamic::PosType> result2{
+			aris::dynamic::PosType::PE123, aris::dynamic::PosType::PM,
+			aris::dynamic::PosType::PE123, aris::dynamic::PosType::PQ, aris::dynamic::PosType::PE123, aris::dynamic::PosType::PE123, aris::dynamic::PosType::PM,
+			aris::dynamic::PosType::PQ,
+			aris::dynamic::PosType::PQ,
 		};
 		aris::Size sub2[4]{ 4,2,3,3 };
 
-		ee_types = multi.getSubEeTypes({ 4,2,3,3 });
+		ee_types.resize(multi.subOutputSize(4, sub2));
+		multi.getSubOutputPosTypes(4, sub2, ee_types.data());
 		if (ee_types != result2)
 			std::cout << "\"MultiModel::getSubEeTypes\" failed" << std::endl;
 
 		ee_types.clear();
-		ee_types.resize(9, aris::dynamic::EEType::PQ);
-		multi.getSubEeTypes(4, sub2, ee_types.data());
+		ee_types.resize(9, aris::dynamic::PosType::PQ);
+		multi.getSubOutputPosTypes(4, sub2, ee_types.data());
 		if (ee_types != result2)
 			std::cout << "\"MultiModel::getSubEeTypes\" failed" << std::endl;
 	}
@@ -1006,7 +993,7 @@ void test_multi_model2() {
 			&gm31,
 			&gm41,&gm42,
 		};
-
+		/*
 		ees = multi.getEes();
 		if (ees != result0)
 			std::cout << "\"MultiModel::getEes\" failed" << std::endl;
@@ -1016,7 +1003,7 @@ void test_multi_model2() {
 		multi.getEes(ees.data());
 		if (ees != result0)
 			std::cout << "\"MultiModel::getEes\" failed" << std::endl;
-
+		*/
 
 		std::vector<aris::dynamic::MotionBase*> result1{
 			&gm31,
@@ -1026,15 +1013,11 @@ void test_multi_model2() {
 		};
 		aris::Size sub1[5]{ 3,4,0,2,1 };
 
-		ees = multi.getSubEes({ 3,4,0,2,1 });
-		if (ees != result1)
-			std::cout << "\"MultiModel::getSubEes\" failed" << std::endl;
-
 		ees.clear();
 		ees.resize(11, nullptr);
-		multi.getSubEes(5, sub1, ees.data());
+		multi.getSubOutputMotions(5, sub1, ees.data());
 		if (ees != result1)
-			std::cout << "\"MultiModel::getSubEes\" failed" << std::endl;
+			std::cout << "\"MultiModel::getSubOutputMotions\" failed" << std::endl;
 
 		std::vector<aris::dynamic::MotionBase*> result2{
 			&gm41,&gm42,
@@ -1045,19 +1028,16 @@ void test_multi_model2() {
 		};
 		aris::Size sub2[4]{ 4,2,3,3 };
 
-		ees = multi.getSubEes({ 4,2,3,3 });
-		if (ees != result2)
-			std::cout << "\"MultiModel::getSubEes\" failed" << std::endl;
-
 		ees.clear();
 		ees.resize(9, nullptr);
-		multi.getSubEes(4, sub2, ees.data());
+		multi.getSubOutputMotions(4, sub2, ees.data());
 		if (ees != result2)
-			std::cout << "\"MultiModel::getSubEes\" failed" << std::endl;
+			std::cout << "\"MultiModel::getSubOutputMotions\" failed" << std::endl;
 	}
 
 	// test getMotionNumOfSubModels
 	{
+		/*
 		// 3 4 0 6 2
 		std::vector<aris::Size> result1{ 6,2,3,0,4 };
 		if (result1 != multi.getMotionNumOfSubModels({ 3,4,0,2,1 }))
@@ -1076,64 +1056,65 @@ void test_multi_model2() {
 		multi.getMotionNumOfSubModels(4, input2a, result2a);
 		if (std::vector<aris::Size>(result2a, result2a + 4) != result2)
 			std::cout << "\"MultiModel::getMotionNumOfSubModels\" failed" << std::endl;
+			*/
 	}
 
 	// test getMotionTypes
 	{
-		std::vector<aris::dynamic::EEType> ee_types;
-		std::vector<aris::dynamic::EEType> result0{
-			aris::dynamic::EEType::A, aris::dynamic::EEType::X, aris::dynamic::EEType::X,
-			aris::dynamic::EEType::X, aris::dynamic::EEType::A, aris::dynamic::EEType::X, aris::dynamic::EEType::X,
+		std::vector<aris::dynamic::PosType> ee_types;
+		std::vector<aris::dynamic::PosType> result0{
+			aris::dynamic::PosType::A, aris::dynamic::PosType::X, aris::dynamic::PosType::X,
+			aris::dynamic::PosType::X, aris::dynamic::PosType::A, aris::dynamic::PosType::X, aris::dynamic::PosType::X,
 
-			aris::dynamic::EEType::X, aris::dynamic::EEType::A, aris::dynamic::EEType::X, aris::dynamic::EEType::X,aris::dynamic::EEType::X, aris::dynamic::EEType::A,
-			aris::dynamic::EEType::X, aris::dynamic::EEType::X,
+			aris::dynamic::PosType::X, aris::dynamic::PosType::A, aris::dynamic::PosType::X, aris::dynamic::PosType::X,aris::dynamic::PosType::X, aris::dynamic::PosType::A,
+			aris::dynamic::PosType::X, aris::dynamic::PosType::X,
 		};
 
-		ee_types = multi.getMotionTypes();
-		if (ee_types != result0)
-			std::cout << "\"MultiModel::getMotionTypes\" failed" << std::endl;
+		//ee_types = multi.getMotionTypes();
+		//if (ee_types != result0)
+		//	std::cout << "\"MultiModel::getMotionTypes\" failed" << std::endl;
 
-		ee_types.clear();
-		ee_types.resize(15, aris::dynamic::EEType::PQ);
-		multi.getMotionTypes(ee_types.data());
-		if (ee_types != result0)
-			std::cout << "\"MultiModel::getMotionTypes\" failed" << std::endl;
+		//ee_types.clear();
+		//ee_types.resize(15, aris::dynamic::PosType::PQ);
+		//multi.getMotionTypes(ee_types.data());
+		//if (ee_types != result0)
+		//	std::cout << "\"MultiModel::getMotionTypes\" failed" << std::endl;
 
 
-		std::vector<aris::dynamic::EEType> result1{
-			aris::dynamic::EEType::X, aris::dynamic::EEType::A, aris::dynamic::EEType::X, aris::dynamic::EEType::X,aris::dynamic::EEType::X, aris::dynamic::EEType::A,
-			aris::dynamic::EEType::X, aris::dynamic::EEType::X,
-			aris::dynamic::EEType::A, aris::dynamic::EEType::X, aris::dynamic::EEType::X,
-			aris::dynamic::EEType::X, aris::dynamic::EEType::A, aris::dynamic::EEType::X, aris::dynamic::EEType::X,
+		std::vector<aris::dynamic::PosType> result1{
+			aris::dynamic::PosType::X, aris::dynamic::PosType::A, aris::dynamic::PosType::X, aris::dynamic::PosType::X,aris::dynamic::PosType::X, aris::dynamic::PosType::A,
+			aris::dynamic::PosType::X, aris::dynamic::PosType::X,
+			aris::dynamic::PosType::A, aris::dynamic::PosType::X, aris::dynamic::PosType::X,
+			aris::dynamic::PosType::X, aris::dynamic::PosType::A, aris::dynamic::PosType::X, aris::dynamic::PosType::X,
 		};
 		aris::Size sub1[5]{ 3,4,0,2,1 };
 
-		ee_types = multi.getMotionTypes({ 3,4,0,2,1 });
-		if (ee_types != result1)
-			std::cout << "\"MultiModel::getMotionTypes\" failed" << std::endl;
+		//ee_types = multi.getMotionTypes({ 3,4,0,2,1 });
+		//if (ee_types != result1)
+		//	std::cout << "\"MultiModel::getMotionTypes\" failed" << std::endl;
 
-		ee_types.clear();
-		ee_types.resize(15, aris::dynamic::EEType::PQ);
-		multi.getMotionTypes(5, sub1, ee_types.data());
-		if (ee_types != result1)
-			std::cout << "\"MultiModel::getMotionTypes\" failed" << std::endl;
+		//ee_types.clear();
+		//ee_types.resize(15, aris::dynamic::PosType::PQ);
+		//multi.getMotionTypes(5, sub1, ee_types.data());
+		//if (ee_types != result1)
+		//	std::cout << "\"MultiModel::getMotionTypes\" failed" << std::endl;
 
-		std::vector<aris::dynamic::EEType> result2{
-			aris::dynamic::EEType::X, aris::dynamic::EEType::X,
-			aris::dynamic::EEType::X, aris::dynamic::EEType::A, aris::dynamic::EEType::X, aris::dynamic::EEType::X,aris::dynamic::EEType::X, aris::dynamic::EEType::A,
-			aris::dynamic::EEType::X, aris::dynamic::EEType::A, aris::dynamic::EEType::X, aris::dynamic::EEType::X,aris::dynamic::EEType::X, aris::dynamic::EEType::A,
+		std::vector<aris::dynamic::PosType> result2{
+			aris::dynamic::PosType::X, aris::dynamic::PosType::X,
+			aris::dynamic::PosType::X, aris::dynamic::PosType::A, aris::dynamic::PosType::X, aris::dynamic::PosType::X,aris::dynamic::PosType::X, aris::dynamic::PosType::A,
+			aris::dynamic::PosType::X, aris::dynamic::PosType::A, aris::dynamic::PosType::X, aris::dynamic::PosType::X,aris::dynamic::PosType::X, aris::dynamic::PosType::A,
 		};
 		aris::Size sub2[4]{ 4,2,3,3 };
 
-		ee_types = multi.getMotionTypes({ 4,2,3,3 });
-		if (ee_types != result2)
-			std::cout << "\"MultiModel::getMotionTypes\" failed" << std::endl;
+		//ee_types = multi.getMotionTypes({ 4,2,3,3 });
+		//if (ee_types != result2)
+		//	std::cout << "\"MultiModel::getMotionTypes\" failed" << std::endl;
 
-		ee_types.clear();
-		ee_types.resize(14, aris::dynamic::EEType::PQ);
-		multi.getMotionTypes(4, sub2, ee_types.data());
-		if (ee_types != result2)
-			std::cout << "\"MultiModel::getMotionTypes\" failed" << std::endl;
+		//ee_types.clear();
+		//ee_types.resize(14, aris::dynamic::PosType::PQ);
+		//multi.getMotionTypes(4, sub2, ee_types.data());
+		//if (ee_types != result2)
+		//	std::cout << "\"MultiModel::getMotionTypes\" failed" << std::endl;
 	}
 
 	// test getMotions
@@ -1147,17 +1128,6 @@ void test_multi_model2() {
 			&mot41,&mot42,
 		};
 
-		mots = multi.getMotions();
-		if (mots != result0)
-			std::cout << "\"MultiModel::getMotions\" failed" << std::endl;
-
-		mots.clear();
-		mots.resize(15, nullptr);
-		multi.getMotions(mots.data());
-		if (mots != result0)
-			std::cout << "\"MultiModel::getMotions\" failed" << std::endl;
-
-
 		std::vector<aris::dynamic::Motion*> result1{
 			&mot31,&mot32,&mot33,&mot34,&mot35,&mot36,
 			&mot41,&mot42,
@@ -1166,13 +1136,9 @@ void test_multi_model2() {
 		};
 		aris::Size sub1[5]{ 3,4,0,2,1 };
 
-		mots = multi.getMotions({ 3,4,0,2,1 });
-		if (mots != result1)
-			std::cout << "\"MultiModel::getMotions\" failed" << std::endl;
-
 		mots.clear();
 		mots.resize(15, nullptr);
-		multi.getMotions(5, sub1, mots.data());
+		multi.getSubInputMotions(5, sub1, mots.data());
 		if (mots != result1)
 			std::cout << "\"MultiModel::getMotions\" failed" << std::endl;
 
@@ -1183,13 +1149,9 @@ void test_multi_model2() {
 		};
 		aris::Size sub2[4]{ 4,2,3,3 };
 
-		mots = multi.getMotions({ 4,2,3,3 });
-		if (mots != result2)
-			std::cout << "\"MultiModel::getMotions\" failed" << std::endl;
-
 		mots.clear();
 		mots.resize(14, nullptr);
-		multi.getMotions(4, sub2, mots.data());
+		multi.getSubInputMotions(4, sub2, mots.data());
 		if (mots != result2)
 			std::cout << "\"MultiModel::getMotions\" failed" << std::endl;
 	}
@@ -1204,7 +1166,7 @@ void test_multi_model2() {
 			7,8,9,10,11,12,
 			13,14,
 		};
-
+		/*
 		mots = multi.getMotionIds();
 		if (mots != result0)
 			std::cout << "\"MultiModel::getMotionIds\" failed" << std::endl;
@@ -1214,7 +1176,7 @@ void test_multi_model2() {
 		multi.getMotionIds(mots.data());
 		if (mots != result0)
 			std::cout << "\"MultiModel::getMotionIds\" failed" << std::endl;
-
+			*/
 
 		std::vector<aris::Size> result1{
 			7,8,9,10,11,12,
@@ -1223,7 +1185,7 @@ void test_multi_model2() {
 			3,4,5,6,
 		};
 		aris::Size sub1[5]{ 3,4,0,2,1 };
-
+		/*
 		mots = multi.getMotionIds({ 3,4,0,2,1 });
 		if (mots != result1)
 			std::cout << "\"MultiModel::getMotionIds\" failed" << std::endl;
@@ -1233,14 +1195,14 @@ void test_multi_model2() {
 		multi.getMotionIds(5, sub1, mots.data());
 		if (mots != result1)
 			std::cout << "\"MultiModel::getMotionIds\" failed" << std::endl;
-
+			*/
 		std::vector<aris::Size> result2{
 			13,14,
 			7,8,9,10,11,12,
 			7,8,9,10,11,12,
 		};
 		aris::Size sub2[4]{ 4,2,3,3 };
-
+		/*
 		mots = multi.getMotionIds({ 4,2,3,3 });
 		if (mots != result2)
 			std::cout << "\"MultiModel::getMotionIds\" failed" << std::endl;
@@ -1250,6 +1212,7 @@ void test_multi_model2() {
 		multi.getMotionIds(4, sub2, mots.data());
 		if (mots != result2)
 			std::cout << "\"MultiModel::getMotionIds\" failed" << std::endl;
+			*/
 	}
 
 

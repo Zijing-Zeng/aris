@@ -37,8 +37,18 @@ namespace aris::dynamic{
 		std::unique_ptr<aris::core::PointerArray<Calibrator, Element>> calibrator_pool_;
 		Part* ground_{ nullptr };
 
-		std::vector<EEType> ee_types_;
-		Size end_effector_pos_size_{ 0 }, end_effector_vel_size_{ 0 }, end_effector_acc_size_{ 0 }, end_effector_fce_size_{ 0 };
+		std::vector<char> mem_;
+		
+		// ee & mot types //
+		Size ee_size_{ 0 }, mot_size_{ 0 };
+		PosType* ee_pos_types_;
+		VelType* ee_vel_types_;
+		AccType* ee_acc_types_;
+		FceType* ee_fce_types_;
+		PosType* mot_pos_types_;
+		VelType* mot_vel_types_;
+		AccType* mot_acc_types_;
+		FceType* mot_fce_types_;
 	};
 	auto Model::init()->void { 
 		auto init_interaction = [](Interaction &interaction, Model*m)->void{
@@ -128,22 +138,75 @@ namespace aris::dynamic{
 			calibratorPool()[i].id_ = i;
 		}
 
+		// alloc mem for solvers //
+		for (auto &s : this->solverPool()) 
+			s.allocateMemory();
+
+		// init model base data //
+		imp_->ee_size_ = this->generalMotionPool().size();
+		imp_->mot_size_ = this->motionPool().size();
+		
+		Size mem_size = 0;
+		core::allocMem(mem_size, imp_->ee_pos_types_, imp_->ee_size_);
+		core::allocMem(mem_size, imp_->ee_vel_types_, imp_->ee_size_);
+		core::allocMem(mem_size, imp_->ee_acc_types_, imp_->ee_size_);
+		core::allocMem(mem_size, imp_->ee_fce_types_, imp_->ee_size_);
+		core::allocMem(mem_size, imp_->mot_pos_types_, imp_->mot_size_);
+		core::allocMem(mem_size, imp_->mot_vel_types_, imp_->mot_size_);
+		core::allocMem(mem_size, imp_->mot_acc_types_, imp_->mot_size_);
+		core::allocMem(mem_size, imp_->mot_fce_types_, imp_->mot_size_);
+		
+		imp_->mem_.resize(mem_size, char(0));
+
+		imp_->ee_pos_types_ = core::getMem(imp_->mem_.data(), imp_->ee_pos_types_);
+		imp_->ee_vel_types_ = core::getMem(imp_->mem_.data(), imp_->ee_vel_types_);
+		imp_->ee_acc_types_ = core::getMem(imp_->mem_.data(), imp_->ee_acc_types_);
+		imp_->ee_fce_types_ = core::getMem(imp_->mem_.data(), imp_->ee_fce_types_);
+		imp_->mot_pos_types_ = core::getMem(imp_->mem_.data(), imp_->mot_pos_types_);
+		imp_->mot_vel_types_ = core::getMem(imp_->mem_.data(), imp_->mot_vel_types_);
+		imp_->mot_acc_types_ = core::getMem(imp_->mem_.data(), imp_->mot_acc_types_);
+		imp_->mot_fce_types_ = core::getMem(imp_->mem_.data(), imp_->mot_fce_types_);
+		
+		for (auto i = 0; i < generalMotionPool().size(); ++i) {
+			imp_->ee_pos_types_[i] = generalMotionPool()[i].posType();
+			imp_->ee_vel_types_[i] = generalMotionPool()[i].velType();
+			imp_->ee_acc_types_[i] = generalMotionPool()[i].accType();
+			imp_->ee_fce_types_[i] = generalMotionPool()[i].fceType();
+		}
+		for (auto i = 0; i < motionPool().size(); ++i) {
+			imp_->mot_pos_types_[i] = motionPool()[i].posType();
+			imp_->mot_vel_types_[i] = motionPool()[i].velType();
+			imp_->mot_acc_types_[i] = motionPool()[i].accType();
+			imp_->mot_fce_types_[i] = motionPool()[i].fceType();
+		}
+
+		/*
+
+
 		imp_->end_effector_pos_size_ = 0;
 		imp_->end_effector_vel_size_ = 0;
 		imp_->end_effector_acc_size_ = 0;
 		imp_->end_effector_fce_size_ = 0;
 
-		imp_->ee_types_.clear();
-		for (auto &m : generalMotionPool()) {
+		imp_->ee_pos_types_.clear();
+		imp_->ee_vel_types_.clear();
+		imp_->ee_acc_types_.clear();
+		imp_->ee_fce_types_.clear();
+		for (auto& m : generalMotionPool()) {
 			imp_->end_effector_pos_size_ += m.pSize();
 			imp_->end_effector_vel_size_ += m.vSize();
 			imp_->end_effector_acc_size_ += m.aSize();
 			imp_->end_effector_fce_size_ += m.fSize();
-			imp_->ee_types_.push_back(m.eeType());
+			imp_->ee_pos_types_.push_back(m.posType());
+			imp_->ee_vel_types_.push_back(m.velType());
+			imp_->ee_acc_types_.push_back(m.accType());
+			imp_->ee_fce_types_.push_back(m.fceType());
 		}
-
-		// alloc mem for solvers //
-		for (auto &s : this->solverPool()) s.allocateMemory();
+		
+		
+		*/
+		
+		
 	}
 	auto Model::inverseRootNumber()const->int { 
 		return solverPool()[0].rootNumber();
@@ -192,56 +255,94 @@ namespace aris::dynamic{
 		return rank < u.nJf();
 	}
 
-	auto Model::eeTypes()const noexcept->const EEType* {
-		return imp_->ee_types_.data();
+	auto Model::outputSize()const noexcept->aris::Size {
+		return imp_->ee_size_;
 	}
-	auto Model::eeSize()const noexcept->aris::Size {
-		return imp_->ee_types_.size();
+	auto Model::outputPosTypes()const noexcept->const PosType* {
+		return imp_->ee_pos_types_;
 	}
-	
-	auto Model::inputPosSize()const noexcept->Size { return motionPool().size(); }
-	auto Model::inputVelSize()const noexcept->Size { return motionPool().size(); }
-	auto Model::inputAccSize()const noexcept->Size { return motionPool().size(); }
-	auto Model::inputFceSize()const noexcept->Size { return motionPool().size(); }
+	auto Model::outputVelTypes()const noexcept->const VelType* {
+		return imp_->ee_vel_types_;
+	}
+	auto Model::outputAccTypes()const noexcept->const AccType* {
+		return imp_->ee_acc_types_;
+	}
+	auto Model::outputFceTypes()const noexcept->const FceType* {
+		return imp_->ee_fce_types_;
+	}
 
-	auto Model::inputPosAt(Size idx)const noexcept->double {
-		return this->motionPool()[idx].mp();
+	auto Model::inputSize()const noexcept->aris::Size {
+		return imp_->mot_size_;
 	}
-	auto Model::setInputPosAt(double mp, Size idx)noexcept->void {
+	auto Model::inputPosTypes()const noexcept->const PosType* {
+		return imp_->mot_pos_types_;
+	}
+	auto Model::inputVelTypes()const noexcept->const VelType* {
+		return imp_->mot_vel_types_;
+	}
+	auto Model::inputAccTypes()const noexcept->const AccType* {
+		return imp_->mot_acc_types_;
+	}
+	auto Model::inputFceTypes()const noexcept->const FceType* {
+		return imp_->mot_fce_types_;
+	}
+
+	auto Model::inputPosAt(Size idx)const noexcept->double{
+		return *this->motionPool()[idx].p();
+	}
+	auto Model::setInputPosAt(Size idx, double mp)noexcept->void {
 		this->motionPool()[idx].setP(&mp);
 	}
+	
 	auto Model::inputVelAt(Size idx)const noexcept->double {
 		return this->motionPool()[idx].mv();
 	}
-	auto Model::setInputVelAt(double mv, Size idx)noexcept->void {
+	auto Model::setInputVelAt(Size idx, double mv)noexcept->void {
 		this->motionPool()[idx].setV(&mv);
 	}
+	
 	auto Model::inputAccAt(Size idx)const noexcept->double {
 		return this->motionPool()[idx].ma();
 	}
-	auto Model::setInputAccAt(double ma, Size idx)noexcept->void {
+	auto Model::setInputAccAt(Size idx, double ma)noexcept->void {
 		this->motionPool()[idx].setA(&ma);
 	}
+	
 	auto Model::inputFceAt(Size idx)const noexcept->double {
 		return this->motionPool()[idx].mf();
 	}
-	auto Model::setInputFceAt(double mf, Size idx)noexcept->void {
+	auto Model::setInputFceAt(Size idx, double mf)noexcept->void {
 		this->motionPool()[idx].setF(&mf);
 	}
 
-	auto Model::outputPosSize()const noexcept->Size { return imp_->end_effector_pos_size_;}
-	auto Model::outputVelSize()const noexcept->Size { return imp_->end_effector_vel_size_; }
-	auto Model::outputAccSize()const noexcept->Size { return imp_->end_effector_acc_size_; }
-	auto Model::outputFceSize()const noexcept->Size { return imp_->end_effector_fce_size_; }
-	auto Model::setOutputPos(const double *mp)noexcept->void { for (Size i = 0, pos = 0; i < generalMotionPool().size(); pos += generalMotionPool()[i].pSize(), ++i) generalMotionPool()[i].setP(mp + pos);	}
-	auto Model::getOutputPos(double *mp)const noexcept->void { for (Size i = 0, pos = 0; i < generalMotionPool().size(); pos += generalMotionPool()[i].pSize(), ++i) generalMotionPool()[i].getP(mp + pos); }
-	auto Model::setOutputVel(const double *mv)noexcept->void { for (Size i = 0, pos = 0; i < generalMotionPool().size(); pos += generalMotionPool()[i].vSize(), ++i) generalMotionPool()[i].setV(mv + pos); }
-	auto Model::getOutputVel(double *mv)const noexcept->void { for (Size i = 0, pos = 0; i < generalMotionPool().size(); pos += generalMotionPool()[i].vSize(), ++i) generalMotionPool()[i].getV(mv + pos); }
-	auto Model::setOutputAcc(const double *ma)noexcept->void { for (Size i = 0, pos = 0; i < generalMotionPool().size(); pos += generalMotionPool()[i].aSize(), ++i) generalMotionPool()[i].setA(ma + pos); }
-	auto Model::getOutputAcc(double *ma)const noexcept->void { for (Size i = 0, pos = 0; i < generalMotionPool().size(); pos += generalMotionPool()[i].aSize(), ++i) generalMotionPool()[i].getA(ma + pos); }
-	auto Model::setOutputFce(const double *mf)noexcept->void { for (Size i = 0, pos = 0; i < generalMotionPool().size(); pos += generalMotionPool()[i].fSize(), ++i) generalMotionPool()[i].setF(mf + pos); }
-	auto Model::getOutputFce(double *mf)const noexcept->void { for (Size i = 0, pos = 0; i < generalMotionPool().size(); pos += generalMotionPool()[i].fSize(), ++i) generalMotionPool()[i].getF(mf + pos); }
-	
+	auto Model::outputPosAt(Size idx)const noexcept->const double* {
+		return generalMotionPool()[idx].p();
+	}
+	auto Model::setOutputPosAt(Size idx, const double* pos)noexcept->void {
+		generalMotionPool()[idx].setP(pos);
+	}
+
+	auto Model::outputVelAt(Size idx)const noexcept->const double* {
+		return generalMotionPool()[idx].v();
+	}
+	auto Model::setOutputVelAt(Size idx, const double* vel)noexcept->void {
+		generalMotionPool()[idx].setV(vel);
+	}
+
+	auto Model::outputAccAt(Size idx)const noexcept->const double* {
+		return generalMotionPool()[idx].a();
+	}
+	auto Model::setOutputAccAt(Size idx, const double* acc)noexcept->void {
+		generalMotionPool()[idx].setA(acc);
+	}
+
+	auto Model::outputFceAt(Size idx)const noexcept->const double* {
+		return generalMotionPool()[idx].f();
+	}
+	auto Model::setOutputFceAt(Size idx, const double* fce)noexcept->void {
+		generalMotionPool()[idx].setF(fce);
+	}
+
 	auto Model::findVariable(std::string_view name)->Variable* {
 		auto found = std::find_if(variablePool().begin(), variablePool().end(), [name](const auto& variable)->auto {
 			return variable.name() == name;
@@ -464,21 +565,111 @@ namespace aris::dynamic{
 	struct MultiModel::Imp {
 		std::unique_ptr<aris::core::PointerArray<ModelBase>> models_;
 		std::vector<aris::dynamic::Marker*> tools_, wobjs_;
-		std::vector<EEType> ee_types_;
+
+		std::vector<char> mem_;
+
+		// ee & mot types //
+		Size ee_size_{ 0 }, mot_size_{ 0 };
+		PosType* ee_pos_types_;
+		VelType* ee_vel_types_;
+		AccType* ee_acc_types_;
+		FceType* ee_fce_types_;
+		PosType* mot_pos_types_;
+		VelType* mot_vel_types_;
+		AccType* mot_acc_types_;
+		FceType* mot_fce_types_;
+
 	};
 
-	auto MultiModel::init()->void {
-		imp_->ee_types_.clear();
+	auto MultiModel::inverseKinematics()noexcept->int {
+		for (auto& model : subModels())
+			if (auto ret = model.inverseKinematics())
+				return ret;
+		return 0;
+	}
+	auto MultiModel::forwardKinematics()noexcept->int {
+		for (auto& model : subModels())
+			if (auto ret = model.forwardKinematics())
+				return ret;
+		return 0;
+	}
+	auto MultiModel::inverseKinematicsVel()noexcept->int {
+		for (auto& model : subModels())
+			if (auto ret = model.inverseKinematicsVel())
+				return ret;
+		return 0;
+	}
+	auto MultiModel::forwardKinematicsVel()noexcept->int {
+		for (auto& model : subModels())
+			if (auto ret = model.forwardKinematicsVel())
+				return ret;
+		return 0;
+	}
+	auto MultiModel::inverseDynamics()noexcept->int {
+		for (auto& model : subModels())
+			if (auto ret = model.inverseDynamics())
+				return ret;
+		return 0;
+	}
+	auto MultiModel::forwardDynamics()noexcept->int {
+		for (auto& model : subModels())
+			if (auto ret = model.forwardDynamics())
+				return ret;
+		return 0;
+	}
 
+	auto MultiModel::init()->void {
+		
+		imp_->ee_size_ = 0;
+		imp_->mot_size_ = 0;
+		auto mot_size = 0;
 		for (auto& m : subModels()) {
 			// init sub model //
 			m.init();
 
 			// init ee_types //
-			auto begin_idx = imp_->ee_types_.size();
-			imp_->ee_types_.resize(imp_->ee_types_.size() + m.eeSize());
-			std::copy_n(m.eeTypes(), m.eeSize(), imp_->ee_types_.begin() + begin_idx);
+			imp_->ee_size_ += m.outputSize();
+			imp_->mot_size_ += m.inputSize();
 		}
+
+		Size mem_size = 0;
+		core::allocMem(mem_size, imp_->ee_pos_types_, imp_->ee_size_);
+		core::allocMem(mem_size, imp_->ee_vel_types_, imp_->ee_size_);
+		core::allocMem(mem_size, imp_->ee_acc_types_, imp_->ee_size_);
+		core::allocMem(mem_size, imp_->ee_fce_types_, imp_->ee_size_);
+		core::allocMem(mem_size, imp_->mot_pos_types_, imp_->mot_size_);
+		core::allocMem(mem_size, imp_->mot_vel_types_, imp_->mot_size_);
+		core::allocMem(mem_size, imp_->mot_acc_types_, imp_->mot_size_);
+		core::allocMem(mem_size, imp_->mot_fce_types_, imp_->mot_size_);
+
+		imp_->mem_.resize(mem_size, char(0));
+
+		imp_->ee_pos_types_ = core::getMem(imp_->mem_.data(), imp_->ee_pos_types_);
+		imp_->ee_vel_types_ = core::getMem(imp_->mem_.data(), imp_->ee_vel_types_);
+		imp_->ee_acc_types_ = core::getMem(imp_->mem_.data(), imp_->ee_acc_types_);
+		imp_->ee_fce_types_ = core::getMem(imp_->mem_.data(), imp_->ee_fce_types_);
+		imp_->mot_pos_types_ = core::getMem(imp_->mem_.data(), imp_->mot_pos_types_);
+		imp_->mot_vel_types_ = core::getMem(imp_->mem_.data(), imp_->mot_vel_types_);
+		imp_->mot_acc_types_ = core::getMem(imp_->mem_.data(), imp_->mot_acc_types_);
+		imp_->mot_fce_types_ = core::getMem(imp_->mem_.data(), imp_->mot_fce_types_);
+
+		Size ee_id = 0;
+		Size mot_id = 0;
+		for (auto& m : subModels()) {
+			std::copy_n(m.outputPosTypes(), m.outputSize(), imp_->ee_pos_types_ + ee_id);
+			std::copy_n(m.outputVelTypes(), m.outputSize(), imp_->ee_vel_types_ + ee_id);
+			std::copy_n(m.outputAccTypes(), m.outputSize(), imp_->ee_acc_types_ + ee_id);
+			std::copy_n(m.outputFceTypes(), m.outputSize(), imp_->ee_fce_types_ + ee_id);
+			ee_id += m.outputSize();
+
+			std::copy_n(m.inputPosTypes(), m.inputSize(), imp_->mot_pos_types_ + mot_id);
+			std::copy_n(m.inputVelTypes(), m.inputSize(), imp_->mot_vel_types_ + mot_id);
+			std::copy_n(m.inputAccTypes(), m.inputSize(), imp_->mot_acc_types_ + mot_id);
+			std::copy_n(m.inputFceTypes(), m.inputSize(), imp_->mot_fce_types_ + mot_id);
+			mot_id += m.inputSize();
+		}
+
+
 	}
 
 	auto MultiModel::isSingular(double zero_check)noexcept->bool {
@@ -490,11 +681,35 @@ namespace aris::dynamic{
 		return false;
 	}
 
-	auto MultiModel::eeTypes()const noexcept->const EEType* {
-		return imp_->ee_types_.data();
+	auto MultiModel::outputSize()const noexcept->aris::Size {
+		return imp_->ee_size_;
 	}
-	auto MultiModel::eeSize()const noexcept->aris::Size {
-		return imp_->ee_types_.size();
+	auto MultiModel::outputPosTypes()const noexcept->const PosType* {
+		return imp_->ee_pos_types_;
+	}
+	auto MultiModel::outputVelTypes()const noexcept->const VelType* {
+		return imp_->ee_vel_types_;
+	}
+	auto MultiModel::outputAccTypes()const noexcept->const AccType* {
+		return imp_->ee_acc_types_;
+	}
+	auto MultiModel::outputFceTypes()const noexcept->const FceType* {
+		return imp_->ee_fce_types_;
+	}
+	auto MultiModel::inputSize()const noexcept->aris::Size {
+		return imp_->mot_size_;
+	}
+	auto MultiModel::inputPosTypes()const noexcept->const PosType* {
+		return imp_->mot_pos_types_;
+	}
+	auto MultiModel::inputVelTypes()const noexcept->const VelType* {
+		return imp_->mot_vel_types_;
+	}
+	auto MultiModel::inputAccTypes()const noexcept->const AccType* {
+		return imp_->mot_acc_types_;
+	}
+	auto MultiModel::inputFceTypes()const noexcept->const FceType* {
+		return imp_->mot_fce_types_;
 	}
 
 	auto MultiModel::inputPosSize()const noexcept->aris::Size {
@@ -517,10 +732,10 @@ namespace aris::dynamic{
 			};
 		return 0.0;
 	}
-	auto MultiModel::setInputPosAt(double VARIABLE, Size idx)noexcept->void {
+	auto MultiModel::setInputPosAt(Size idx, double VARIABLE)noexcept->void {
 		for (aris::Size k = 0, i = 0; i < subModels().size(); k += subModels()[i].inputPosSize(), ++i)
 			if (k + subModels()[i].inputPosSize() > idx) {
-				return subModels()[i].setInputPosAt(VARIABLE, idx - k);
+				return subModels()[i].setInputPosAt(idx - k, VARIABLE);
 			};
 	}
 
@@ -545,10 +760,10 @@ namespace aris::dynamic{
 			};
 		return 0.0;
 	}
-	auto MultiModel::setInputVelAt(double VARIABLE, Size idx)noexcept->void {
+	auto MultiModel::setInputVelAt(Size idx, double VARIABLE)noexcept->void {
 		for (aris::Size k = 0, i = 0; i < subModels().size(); k += subModels()[i].inputVelSize(), ++i)
 			if (k + subModels()[i].inputVelSize() > idx) {
-				return subModels()[i].setInputVelAt(VARIABLE, idx - k);
+				return subModels()[i].setInputVelAt(idx - k, VARIABLE);
 			};
 	}
 
@@ -573,11 +788,11 @@ namespace aris::dynamic{
 			};
 		return 0.0;
 	}
-	auto MultiModel::setInputAccAt(double VARIABLE, Size idx)noexcept->void {
+	auto MultiModel::setInputAccAt(Size idx, double VARIABLE)noexcept->void {
 		for (aris::Size k = 0, i = 0; i < subModels().size(); k += subModels()[i].inputAccSize(), ++i)
 			if (k + subModels()[i].inputAccSize() > idx) {
 
-				return subModels()[i].setInputAccAt(VARIABLE, idx - k);
+				return subModels()[i].setInputAccAt(idx - k, VARIABLE);
 			};
 	}
 
@@ -595,19 +810,16 @@ namespace aris::dynamic{
 			subModels()[i].setInputFce(mp + k);
 	}
 	auto MultiModel::inputFceAt(Size idx)const noexcept->double {
-
 		for (aris::Size k = 0, i = 0; i < subModels().size(); k += subModels()[i].inputFceSize(), ++i)
 			if (k + subModels()[i].inputFceSize() > idx) {
-
 				return subModels()[i].inputFceAt(idx - k);
 			};
 		return 0.0;
 	}
-	auto MultiModel::setInputFceAt(double VARIABLE, Size idx)noexcept->void {
+	auto MultiModel::setInputFceAt(Size idx, double VARIABLE)noexcept->void {
 		for (aris::Size k = 0, i = 0; i < subModels().size(); k += subModels()[i].inputFceSize(), ++i)
 			if (k + subModels()[i].inputFceSize() > idx) {
-
-				return subModels()[i].setInputFceAt(VARIABLE, idx - k);
+				return subModels()[i].setInputFceAt(idx - k, VARIABLE);
 			};
 	}
 
@@ -624,6 +836,21 @@ namespace aris::dynamic{
 		for (aris::Size pos = 0, idx = 0; idx < subModels().size(); pos += subModels()[idx].outputPosSize(), ++idx)
 			subModels()[idx].setOutputPos(mp + pos);
 	}
+	auto MultiModel::outputPosAt(Size idx)const noexcept->const double* {
+		for (aris::Size k = 0, i = 0; i < subModels().size(); ++i) {
+			k += subModels()[i].outputSize();
+			if (k > idx)
+				return subModels()[i].outputPosAt(idx - k);
+		}
+		return nullptr;
+	}
+	auto MultiModel::setOutputPosAt(Size idx, const double* pos)noexcept->void {
+		for (aris::Size k = 0, i = 0; i < subModels().size(); ++i) {
+			k += subModels()[i].outputSize();
+			if (k > idx)
+				return subModels()[i].setOutputPosAt(idx - k, pos);
+		}
+	}
 
 	auto MultiModel::outputVelSize()const noexcept->aris::Size {
 		aris::Size size = 0;
@@ -637,6 +864,21 @@ namespace aris::dynamic{
 	auto MultiModel::setOutputVel(const double* mv)noexcept->void {
 		for (aris::Size pos = 0, idx = 0; idx < subModels().size(); pos += subModels()[idx].outputVelSize(), ++idx)
 			subModels()[idx].setOutputVel(mv + pos);
+	}
+	auto MultiModel::outputVelAt(Size idx)const noexcept->const double* {
+		for (aris::Size k = 0, i = 0; i < subModels().size(); ++i) {
+			k += subModels()[i].outputSize();
+			if (k > idx) 
+				return subModels()[i].outputVelAt(idx - k);
+		}
+		return nullptr;
+	}
+	auto MultiModel::setOutputVelAt(Size idx, const double* vel)noexcept->void {
+		for (aris::Size k = 0, i = 0; i < subModels().size(); ++i) {
+			k += subModels()[i].outputSize();
+			if (k > idx)
+				return subModels()[i].setOutputVelAt(idx - k, vel);
+		}
 	}
 
 	auto MultiModel::outputAccSize()const noexcept->aris::Size {
@@ -652,6 +894,21 @@ namespace aris::dynamic{
 		for (aris::Size pos = 0, idx = 0; idx < subModels().size(); pos += subModels()[idx].outputAccSize(), ++idx)
 			subModels()[idx].setOutputAcc(ma + pos);
 	}
+	auto MultiModel::outputAccAt(Size idx)const noexcept->const double* {
+		for (aris::Size k = 0, i = 0; i < subModels().size(); ++i) {
+			k += subModels()[i].outputAccSize();
+			if (k > idx)
+				return subModels()[i].outputAccAt(idx - k);
+		}
+		return nullptr;
+	}
+	auto MultiModel::setOutputAccAt(Size idx, const double* acc)noexcept->void {
+		for (aris::Size k = 0, i = 0; i < subModels().size(); ++i) {
+			k += subModels()[i].outputSize();
+			if (k > idx)
+				return subModels()[i].setOutputAccAt(idx - k, acc);
+		}
+	}
 
 	auto MultiModel::outputFceSize()const noexcept->aris::Size {
 		aris::Size size = 0;
@@ -666,6 +923,21 @@ namespace aris::dynamic{
 		for (aris::Size pos = 0, idx = 0; idx < subModels().size(); pos += subModels()[idx].outputFceSize(), ++idx)
 			subModels()[idx].setOutputFce(mf + pos);
 	}
+	auto MultiModel::outputFceAt(Size idx)const noexcept->const double* {
+		for (aris::Size k = 0, i = 0; i < subModels().size(); ++i) {
+			k += subModels()[i].outputFceSize();
+			if (k > idx)
+				return subModels()[i].outputFceAt(idx - k);
+		}
+		return nullptr;
+	}
+	auto MultiModel::setOutputFceAt(Size idx, const double* fce)noexcept->void {
+		for (aris::Size k = 0, i = 0; i < subModels().size(); ++i) {
+			k += subModels()[i].outputSize();
+			if (k > idx)
+				return subModels()[i].setOutputFceAt(idx - k, fce);
+		}
+	}
 
 	auto MultiModel::resetSubModelPool(aris::core::PointerArray<ModelBase>* pool)->void {
 		imp_->models_.reset(pool);
@@ -674,12 +946,121 @@ namespace aris::dynamic{
 		return *imp_->models_;
 	}
 	
-	auto MultiModel::subEeSize(Size sub_id_num, const Size* sub_id)const noexcept->Size {
+	auto MultiModel::subOutputSize(Size sub_id_num, const Size* sub_id)const noexcept->Size {
 		Size ret = 0;
 		for (Size i = 0; i < sub_id_num; ++i) {
-			ret += imp_->models_->at(sub_id[i]).eeSize();
+			ret += imp_->models_->at(sub_id[i]).outputSize();
 		}
 		return ret;
+	}
+	auto MultiModel::getSubOutputPosTypes(Size submodel_num, const Size* submodel_ids, PosType* ee_types_out) -> void {
+		Size id = 0;
+
+		for (Size i = 0; i < submodel_num; ++i) {
+			auto& m = subModels()[submodel_ids[i]];
+			std::copy_n(m.outputPosTypes(), m.outputSize(), ee_types_out + id);
+			id += m.outputSize();
+		}
+	}
+	auto MultiModel::getSubOutputVelTypes(Size submodel_num, const Size* submodel_ids, VelType* ee_types_out) -> void {
+		Size id = 0;
+
+		for (Size i = 0; i < submodel_num; ++i) {
+			auto& m = subModels()[submodel_ids[i]];
+			std::copy_n(m.outputVelTypes(), m.outputSize(), ee_types_out + id);
+			id += m.outputSize();
+		}
+	}
+	auto MultiModel::getSubOutputAccTypes(Size submodel_num, const Size* submodel_ids, AccType* ee_types_out) -> void {
+		Size id = 0;
+
+		for (Size i = 0; i < submodel_num; ++i) {
+			auto& m = subModels()[submodel_ids[i]];
+			std::copy_n(m.outputAccTypes(), m.outputSize(), ee_types_out + id);
+			id += m.outputSize();
+		}
+	}
+	auto MultiModel::getSubOutputFceTypes(Size submodel_num, const Size* submodel_ids, FceType* ee_types_out) -> void {
+		Size id = 0;
+
+		for (Size i = 0; i < submodel_num; ++i) {
+			auto& m = subModels()[submodel_ids[i]];
+			std::copy_n(m.outputFceTypes(), m.outputSize(), ee_types_out + id);
+			id += m.outputSize();
+		}
+	}
+
+	auto MultiModel::subInputSize(Size sub_id_num, const Size* sub_id)const noexcept -> Size {
+		Size ret = 0;
+		for (Size i = 0; i < sub_id_num; ++i) {
+			ret += imp_->models_->at(sub_id[i]).inputSize();
+		}
+		return ret;
+	}
+	auto MultiModel::getSubInputPosTypes(Size submodel_num, const Size* submodel_ids, PosType* mot_types_out) -> void {
+		Size id = 0;
+
+		for (Size i = 0; i < submodel_num; ++i) {
+			auto& m = subModels()[submodel_ids[i]];
+			std::copy_n(m.inputPosTypes(), m.inputSize(), mot_types_out + id);
+			id += m.inputSize();
+		}
+	}
+	auto MultiModel::getSubInputVelTypes(Size submodel_num, const Size* submodel_ids, VelType* mot_types_out) -> void {
+		Size id = 0;
+
+		for (Size i = 0; i < submodel_num; ++i) {
+			auto& m = subModels()[submodel_ids[i]];
+			std::copy_n(m.inputVelTypes(), m.inputSize(), mot_types_out + id);
+			id += m.inputSize();
+		}
+	}
+	auto MultiModel::getSubInputAccTypes(Size submodel_num, const Size* submodel_ids, AccType* mot_types_out) -> void {
+		Size id = 0;
+
+		for (Size i = 0; i < submodel_num; ++i) {
+			auto& m = subModels()[submodel_ids[i]];
+			std::copy_n(m.inputAccTypes(), m.inputSize(), mot_types_out + id);
+			id += m.inputSize();
+		}
+	}
+	auto MultiModel::getSubInputFceTypes(Size submodel_num, const Size* submodel_ids, FceType* mot_types_out) -> void {
+		Size id = 0;
+
+		for (Size i = 0; i < submodel_num; ++i) {
+			auto& m = subModels()[submodel_ids[i]];
+			std::copy_n(m.inputFceTypes(), m.inputSize(), mot_types_out + id);
+			id += m.inputSize();
+		}
+	}
+
+	auto MultiModel::getSubOutputMotions(Size submodel_num, const Size* submodel_ids, MotionBase** ee_out) -> void {
+		Size ee_id = 0;
+
+		for (Size i = 0; i < submodel_num; ++i) {
+			auto& m = subModels()[submodel_ids[i]];
+
+			if (auto model = dynamic_cast<aris::dynamic::Model*>(&m)) {
+				for (auto& gm : model->generalMotionPool()) {
+					ee_out[ee_id] = &gm;
+					ee_id++;
+				}
+			}
+		}
+	}
+	auto MultiModel::getSubInputMotions(Size submodel_num, const Size* submodel_ids, Motion** mot_type_out) -> void {
+		Size id = 0;
+
+		for (Size i = 0; i < submodel_num; ++i) {
+			auto& m = subModels()[submodel_ids[i]];
+
+			if (auto model = dynamic_cast<aris::dynamic::Model*>(&m)) {
+				for (auto& gm : model->motionPool()) {
+					mot_type_out[id] = &gm;
+					id++;
+				}
+			}
+		}
 	}
 
 	auto MultiModel::subInputPosSize(Size sub_id_num, const Size* sub_id)const noexcept->Size {
@@ -774,6 +1155,13 @@ namespace aris::dynamic{
 		Size ret = 0;
 		for (Size i = 0; i < sub_id_num; ++i) {
 			ret += imp_->models_->at(sub_id[i]).outputPosSize();
+		}
+		return ret;
+	}
+	auto MultiModel::subOutputPosMagSize(Size sub_id_num, const Size* sub_id)const noexcept -> Size {
+		Size ret = 0;
+		for (Size i = 0; i < sub_id_num; ++i) {
+			ret += imp_->models_->at(sub_id[i]).outputPosMagSize();
 		}
 		return ret;
 	}
@@ -929,274 +1317,6 @@ namespace aris::dynamic{
 		if (found_variable == model->variablePool().end()) return nullptr;
 
 		return &*found_variable;
-	}
-
-
-	// to be removed //
-	auto MultiModel::getEeTypes() -> std::vector<EEType> {
-		return std::vector<EEType>(eeTypes(), eeTypes() + eeSize());
-	}
-
-	auto MultiModel::getSubEeSize(const std::vector<Size>& submodel_ids)->std::vector<Size> {
-		std::vector<Size> ee_nums;
-
-		for (auto id : submodel_ids) {
-			ee_nums.push_back(subModels()[id].eeSize());
-		}
-
-		return ee_nums;
-
-	}
-	auto MultiModel::getSubEeSize(Size submodel_num, const Size* submodel_ids, Size* ee_num_out) -> void {
-		for (Size i = 0; i < submodel_num; ++i) {
-			ee_num_out[i] = subModels()[submodel_ids[i]].eeSize();
-		}
-	}
-
-	auto MultiModel::getSubEeTypes(const std::vector<Size>& submodel_ids)->std::vector<EEType> {
-		std::vector<EEType> ee_types;
-
-		for (Size i = 0; i < submodel_ids.size(); ++i) {
-			auto current_size = ee_types.size();
-			auto& m = subModels()[submodel_ids[i]];
-			ee_types.resize(ee_types.size() + m.eeSize());
-			std::copy_n(m.eeTypes(), m.eeSize(), ee_types.begin() + current_size);
-		}
-		return ee_types;
-	}
-	auto MultiModel::getSubEeTypes(Size submodel_num, const Size* submodel_ids, EEType* ee_types_out) -> void {
-		Size id = 0;
-		
-		for (Size i = 0; i < submodel_num; ++i) {
-			auto& m = subModels()[submodel_ids[i]];
-			std::copy_n(m.eeTypes(), m.eeSize(), ee_types_out + id);
-			id += m.eeSize();
-		}
-	}
-
-	auto MultiModel::getSubEes(const std::vector<Size>& submodel_ids)->std::vector<MotionBase*> {
-		std::vector<aris::dynamic::MotionBase*> ees;
-
-		for (auto id : submodel_ids) {
-			auto& m = subModels()[id];
-
-			if (auto model = dynamic_cast<aris::dynamic::Model*>(&m)) {
-				for (auto& gm : model->generalMotionPool()) {
-					ees.push_back(&gm);
-				}
-			}
-		}
-
-		return ees;
-	}
-	auto MultiModel::getSubEes(Size submodel_num, const Size* submodel_ids, MotionBase** ee_out) -> void {
-		Size ee_id = 0;
-
-		for (Size i = 0; i < submodel_num; ++i) {
-			auto& m = subModels()[submodel_ids[i]];
-
-			if (auto model = dynamic_cast<aris::dynamic::Model*>(&m)) {
-				for (auto& gm : model->generalMotionPool()) {
-					ee_out[ee_id] = &gm;
-					ee_id++;
-				}
-			}
-		}
-	}
-
-	auto MultiModel::getEes()->std::vector<MotionBase*> {
-		std::vector<Size> model_ids(subModels().size());
-		std::iota(model_ids.begin(), model_ids.end(), 0);
-		return getSubEes(model_ids);
-	}
-	auto MultiModel::getEes(MotionBase** ees) -> void {
-		Size id = 0;
-		for (int model_id = 0; model_id < subModels().size(); ++model_id) {
-			auto& m = subModels()[model_id];
-
-			if (auto model = dynamic_cast<aris::dynamic::Model*>(&m)) {
-				for (auto& gm : model->generalMotionPool()) {
-					ees[id] = &gm;
-					id++;
-				}
-			}
-		}
-	}
-
-	auto MultiModel::getMotionNumOfSubModels(const std::vector<Size>& submodel_ids)->std::vector<Size> {
-		std::vector<Size> mot_nums;
-
-		for (auto id : submodel_ids) {
-			auto& m = subModels()[id];
-			mot_nums.push_back(m.inputPosSize());
-		}
-
-		return mot_nums;
-	}
-	auto MultiModel::getMotionNumOfSubModels(Size submodel_num, const Size* submodel_ids, Size* mot_num_out) -> void {
-		for (Size i = 0; i < submodel_num; ++i) {
-			auto model = dynamic_cast<aris::dynamic::Model*>(&subModels()[submodel_ids[i]]);
-			mot_num_out[i] = model ? model->motionPool().size() : 0;
-		}
-	}
-
-	auto MultiModel::getMotionTypes(const std::vector<Size>& submodel_ids)->std::vector<EEType> {
-		std::vector<EEType> mot_types;
-
-		for (auto id : submodel_ids) {
-			auto& m = subModels()[id];
-
-			if (auto model = dynamic_cast<aris::dynamic::Model*>(&m)) {
-				for (auto& mot : model->motionPool()) {
-					mot_types.push_back(mot.eeType());
-				}
-			}
-		}
-		return mot_types;
-	}
-	auto MultiModel::getMotionTypes()->std::vector<EEType> {
-		std::vector<Size> model_ids(subModels().size());
-		std::iota(model_ids.begin(), model_ids.end(), 0);
-		return getMotionTypes(model_ids);
-	}
-	auto MultiModel::getMotionTypes(Size submodel_num, const Size* submodel_ids, EEType* mot_type_out) -> void {
-		Size id = 0;
-
-		for (Size i = 0; i < submodel_num; ++i) {
-			auto& m = subModels()[submodel_ids[i]];
-
-			if (auto model = dynamic_cast<aris::dynamic::Model*>(&m)) {
-				for (auto& gm : model->motionPool()) {
-					mot_type_out[id] = gm.eeType();
-					id++;
-				}
-			}
-		}
-	}
-	auto MultiModel::getMotionTypes(EEType* mot_types) -> void {
-		Size id = 0;
-		for (Size model_id = 0; model_id < subModels().size(); ++model_id) {
-			auto& m = subModels()[model_id];
-
-			if (auto model = dynamic_cast<aris::dynamic::Model*>(&m)) {
-				for (auto& gm : model->motionPool()) {
-					mot_types[id] = gm.eeType();
-					id++;
-				}
-			}
-		}
-	}
-
-	auto MultiModel::getMotions(const std::vector<Size>& submodel_ids)->std::vector<Motion*> {
-		std::vector<aris::dynamic::Motion*> mots;
-
-		for (auto id : submodel_ids) {
-			auto& m = subModels()[id];
-
-			if (auto model = dynamic_cast<aris::dynamic::Model*>(&m)) {
-				for (auto& gm : model->motionPool()) {
-					mots.push_back(&gm);
-				}
-			}
-		}
-
-		return mots;
-	}
-	auto MultiModel::getMotions()->std::vector<Motion*> {
-		std::vector<Size> model_ids(subModels().size());
-		std::iota(model_ids.begin(), model_ids.end(), 0);
-		return getMotions(model_ids);
-	}
-	auto MultiModel::getMotions(Size submodel_num, const Size* submodel_ids, Motion** mot_type_out) -> void {
-		Size id = 0;
-
-		for (Size i = 0; i < submodel_num; ++i) {
-			auto& m = subModels()[submodel_ids[i]];
-
-			if (auto model = dynamic_cast<aris::dynamic::Model*>(&m)) {
-				for (auto& gm : model->motionPool()) {
-					mot_type_out[id] = &gm;
-					id++;
-				}
-			}
-		}
-	}
-	auto MultiModel::getMotions(Motion** mot_types) -> void {
-		Size id = 0;
-		for (Size model_id = 0; model_id < subModels().size(); ++model_id) {
-			auto& m = subModels()[model_id];
-
-			if (auto model = dynamic_cast<aris::dynamic::Model*>(&m)) {
-				for (auto& gm : model->motionPool()) {
-					mot_types[id] = &gm;
-					id++;
-				}
-			}
-		}
-	}
-	
-	auto MultiModel::getMotionIds(const std::vector<Size>& submodel_ids)->std::vector<Size> {
-		std::vector<Size> motion_ids;
-
-		std::vector<Size> model_motion_poses{ 0 };
-		for (auto& model : subModels()) {
-			model_motion_poses.push_back(model.inputPosSize() + model_motion_poses.back());
-		}
-
-		for (auto id : submodel_ids) {
-			auto& m = subModels()[id];
-			std::vector<Size> ids(m.inputPosSize());
-			std::iota(ids.begin(), ids.end(), model_motion_poses[id]);
-			motion_ids.insert(motion_ids.end(), ids.begin(), ids.end());
-		}
-
-		return motion_ids;
-	}
-	auto MultiModel::getMotionIds()->std::vector<Size> {
-		std::vector<Size> motions;
-
-		Size id = 0;
-		for (auto& m : subModels())
-			for (int i = 0; i < m.inputPosSize(); ++i)
-				motions.push_back(id++);
-
-		return motions;
-	}
-	auto MultiModel::getMotionIds(Size submodel_num, const Size* submodel_ids, Size* mot_ids_out) -> void {
-		Size id = 0;
-
-		for (Size i = 0; i < submodel_num; ++i) {
-			auto& m = subModels()[submodel_ids[i]];
-
-			if (auto model = dynamic_cast<aris::dynamic::Model*>(&m)) {
-				// compute submodel motion pos begin
-				Size begin_pos = 0;
-				for (Size j = 0; j < submodel_ids[i]; ++j) {
-					if (auto local_m = dynamic_cast<aris::dynamic::Model*>(&subModels()[j])) {
-						begin_pos += local_m->motionPool().size();
-					}
-				}
-				
-				// set value
-				for (Size j = 0; j < model->motionPool().size(); ++j) {
-					mot_ids_out[id] = begin_pos + j;
-					id++;
-				}
-			}
-		}
-	}
-	auto MultiModel::getMotionIds(Size* ids_out) -> void {
-		Size id = 0;
-		for (Size model_id = 0; model_id < subModels().size(); ++model_id) {
-			auto& m = subModels()[model_id];
-
-			if (auto model = dynamic_cast<aris::dynamic::Model*>(&m)) {
-				for (auto& gm : model->motionPool()) {
-					ids_out[id] = id;
-					id++;
-				}
-			}
-		}
 	}
 
 	MultiModel::~MultiModel() = default;
